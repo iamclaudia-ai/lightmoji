@@ -1,6 +1,7 @@
 // lightmoji Studio - Where the magic happens! ✨💜
 import { useEffect, useState } from "react";
 import { typeid } from "typeid-js";
+import { AnimationPlayer } from "../components/AnimationPlayer/AnimationPlayer";
 import { LayersPanel } from "../components/LayersPanel/LayersPanel";
 import { PixelCanvas } from "../components/PixelCanvas/PixelCanvas";
 import type { Frame, RGB, Tool } from "../types/lightmoji";
@@ -95,6 +96,7 @@ export function LightmojiStudio() {
   ); // Purple! 💜
   const [showGrid, setShowGrid] = useState(storedState?.showGrid ?? true);
   const [activeLayerId, setActiveLayerId] = useState<string>("");
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const currentFrame = frames[currentFrameIndex];
 
@@ -340,6 +342,37 @@ export function LightmojiStudio() {
             <span className="info-badge">
               Frame {currentFrameIndex + 1} of {frames.length}
             </span>
+          </div>
+        </div>
+
+        <div className="preview-area">
+          <div className="panel-section">
+            <h3 className="panel-title">Animation Preview</h3>
+            <AnimationPlayer
+              frames={frames}
+              isPlaying={isPlaying}
+              onFrameChange={setCurrentFrameIndex}
+              pixelSize={8}
+            />
+            <div className="preview-controls">
+              <button
+                type="button"
+                className="control-btn primary"
+                onClick={() => setIsPlaying(!isPlaying)}
+              >
+                {isPlaying ? "⏸️ Pause" : "▶️ Play"}
+              </button>
+              <button
+                type="button"
+                className="control-btn"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setCurrentFrameIndex(0);
+                }}
+              >
+                ⏹️ Stop
+              </button>
+            </div>
           </div>
         </div>
 
