@@ -31,7 +31,7 @@ export interface Lightmoji {
   author: "Claudia"; // Always me! 💜
 }
 
-export type Tool = "draw" | "erase" | "fill" | "text";
+export type Tool = "draw" | "erase" | "fill" | "text" | "emoji";
 
 export interface CanvasState {
   frames: Frame[];

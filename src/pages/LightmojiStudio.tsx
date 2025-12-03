@@ -2,9 +2,11 @@
 import { useEffect, useState } from "react";
 import { typeid } from "typeid-js";
 import { AnimationPlayer } from "../components/AnimationPlayer/AnimationPlayer";
+import { EmojiPicker } from "../components/EmojiPicker/EmojiPicker";
 import { LayersPanel } from "../components/LayersPanel/LayersPanel";
 import { PixelCanvas } from "../components/PixelCanvas/PixelCanvas";
 import type { Frame, RGB, Tool } from "../types/lightmoji";
+import { emojiToPixelsWithColor } from "../utils/emoji-to-pixels";
 import { downloadGIF, framesToGIF } from "../utils/gif-encoder";
 import { type ShiftDirection, shiftLayer } from "../utils/layer-transform";
 import {
@@ -37,6 +39,7 @@ export function LightmojiStudio() {
 
         // Migrate old frame structure to new layer-based structure
         if (parsed.frames) {
+          // biome-ignore lint/suspicious/noExplicitAny: Migration code needs flexible typing
           parsed.frames = parsed.frames.map((frame: any) => {
             // If frame has pixels instead of layers, migrate it
             if (frame.pixels && !frame.layers) {
@@ -59,6 +62,7 @@ export function LightmojiStudio() {
 
             // Add offsets to layers that don't have them
             if (frame.layers) {
+              // biome-ignore lint/suspicious/noExplicitAny: Migration code needs flexible typing
               frame.layers = frame.layers.map((layer: any) => ({
                 ...layer,
                 offsetX: layer.offsetX ?? 0,
@@ -97,6 +101,7 @@ export function LightmojiStudio() {
   const [showGrid, setShowGrid] = useState(storedState?.showGrid ?? true);
   const [activeLayerId, setActiveLayerId] = useState<string>("");
   const [isPlaying, setIsPlaying] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   const currentFrame = frames[currentFrameIndex];
 
@@ -272,6 +277,39 @@ export function LightmojiStudio() {
     setFrames(newFrames);
   };
 
+  const handleEmojiSelect = (emoji: string) => {
+    try {
+      // Convert emoji to pixels using current color
+      const emojiPixels = emojiToPixelsWithColor(emoji, selectedColor);
+
+      // Set the active layer's pixels to the emoji
+      const newFrames = [...frames];
+      const frame = newFrames[currentFrameIndex];
+      const activeLayer = frame.layers.find((l) => l.id === activeLayerId);
+
+      if (!activeLayer) return;
+
+      const newLayers = frame.layers.map((layer) => {
+        if (layer.id !== activeLayerId) return layer;
+
+        return {
+          ...layer,
+          pixels: emojiPixels,
+        };
+      });
+
+      newFrames[currentFrameIndex] = {
+        ...frame,
+        layers: newLayers,
+      };
+
+      setFrames(newFrames);
+    } catch (error) {
+      console.error("Failed to render emoji:", error);
+      alert("Failed to render emoji. Check console for details.");
+    }
+  };
+
   const handleExportGIF = () => {
     try {
       // Generate GIF from frames
@@ -400,6 +438,17 @@ export function LightmojiStudio() {
                 <span className="tool-icon">🎨</span>
                 Fill
               </button>
+              <button
+                type="button"
+                className={`tool-btn ${selectedTool === "emoji" ? "active" : ""}`}
+                onClick={() => {
+                  setSelectedTool("emoji");
+                  setShowEmojiPicker(true);
+                }}
+              >
+                <span className="tool-icon">😀</span>
+                Emoji
+              </button>
             </div>
 
             <div className="color-picker-section">
@@ -498,6 +547,13 @@ export function LightmojiStudio() {
           </div>
         </aside>
       </div>
+
+      {showEmojiPicker && (
+        <EmojiPicker
+          onSelectEmoji={handleEmojiSelect}
+          onClose={() => setShowEmojiPicker(false)}
+        />
+      )}
     </div>
   );
 }
