@@ -6,7 +6,6 @@ import "./AnimationPlayer.css";
 interface AnimationPlayerProps {
   frames: Frame[];
   isPlaying: boolean;
-  onFrameChange?: (frameIndex: number) => void;
   pixelSize?: number;
 }
 
@@ -16,7 +15,6 @@ const CANVAS_HEIGHT = 26;
 export function AnimationPlayer({
   frames,
   isPlaying,
-  onFrameChange,
   pixelSize = 8,
 }: AnimationPlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -40,7 +38,6 @@ export function AnimationPlayer({
       if (elapsed >= currentFrame.duration) {
         const nextIndex = (currentFrameIndex + 1) % frames.length;
         setCurrentFrameIndex(nextIndex);
-        onFrameChange?.(nextIndex);
         lastFrameTimeRef.current = timestamp;
       }
 
@@ -55,7 +52,7 @@ export function AnimationPlayer({
         cancelAnimationFrame(animationId);
       }
     };
-  }, [isPlaying, frames, currentFrameIndex, onFrameChange]);
+  }, [isPlaying, frames, currentFrameIndex]);
 
   // Render current frame
   useEffect(() => {
@@ -93,9 +90,8 @@ export function AnimationPlayer({
   useEffect(() => {
     if (!isPlaying) {
       setCurrentFrameIndex(0);
-      onFrameChange?.(0);
     }
-  }, [isPlaying, onFrameChange]);
+  }, [isPlaying]);
 
   return (
     <div className="animation-player">

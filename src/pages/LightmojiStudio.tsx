@@ -351,7 +351,6 @@ export function LightmojiStudio() {
             <AnimationPlayer
               frames={frames}
               isPlaying={isPlaying}
-              onFrameChange={setCurrentFrameIndex}
               pixelSize={8}
             />
             <div className="preview-controls">
@@ -365,10 +364,7 @@ export function LightmojiStudio() {
               <button
                 type="button"
                 className="control-btn"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setCurrentFrameIndex(0);
-                }}
+                onClick={() => setIsPlaying(false)}
               >
                 ⏹️ Stop
               </button>
