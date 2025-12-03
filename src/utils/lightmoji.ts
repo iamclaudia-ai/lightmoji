@@ -70,10 +70,23 @@ export function duplicateLayer(layer: Layer): Layer {
   };
 }
 
+// Duplicate a layer preserving the name (for frame duplication)
+function duplicateLayerPreserveName(layer: Layer): Layer {
+  return {
+    id: typeid("layer").toString(),
+    name: layer.name, // Keep original name!
+    visible: layer.visible,
+    pixels: layer.pixels.map((row) => row.map((pixel) => ({ ...pixel }))),
+    offsetX: layer.offsetX,
+    offsetY: layer.offsetY,
+    opacity: layer.opacity,
+  };
+}
+
 export function duplicateFrame(frame: Frame): Frame {
   return {
     id: typeid("frame").toString(),
-    layers: frame.layers.map((layer) => duplicateLayer(layer)),
+    layers: frame.layers.map((layer) => duplicateLayerPreserveName(layer)),
     duration: frame.duration,
   };
 }
