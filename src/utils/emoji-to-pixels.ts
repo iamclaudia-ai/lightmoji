@@ -4,100 +4,142 @@ const CANVAS_WIDTH = 60;
 const CANVAS_HEIGHT = 26;
 
 /**
- * Renders an emoji to a pixel grid
+ * Renders an emoji to a pixel grid using SVG for proper color support
  * @param emoji - The emoji character(s) to render
  * @param maxWidth - Maximum width in pixels (default: 60)
  * @param maxHeight - Maximum height in pixels (default: 26)
- * @returns 2D array of RGB values representing the emoji
+ * @returns Promise resolving to 2D array of RGB values representing the emoji
  */
-export function emojiToPixels(
+export async function emojiToPixels(
   emoji: string,
   maxWidth = CANVAS_WIDTH,
   maxHeight = CANVAS_HEIGHT,
-): RGB[][] {
-  // Create offscreen canvas for rendering
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+): Promise<RGB[][]> {
+  // Render at higher resolution for better quality
+  const scale = 4;
+  const largeWidth = maxWidth * scale;
+  const largeHeight = maxHeight * scale;
 
-  if (!ctx) {
-    throw new Error("Failed to get canvas context");
-  }
+  // Create SVG with emoji centered
+  const fontSize = Math.min(largeWidth, largeHeight) * 0.8;
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${largeWidth}" height="${largeHeight}">
+      <foreignObject width="100%" height="100%">
+        <div xmlns="http://www.w3.org/1999/xhtml" style="
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 100%;
+          font-size: ${fontSize}px;
+          font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+          line-height: 1;
+        ">
+          ${emoji}
+        </div>
+      </foreignObject>
+    </svg>
+  `;
 
-  // Set canvas size to our pixel grid
-  canvas.width = maxWidth;
-  canvas.height = maxHeight;
+  // Convert SVG to blob and create object URL
+  const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
 
-  // Clear canvas with transparent background
-  ctx.clearRect(0, 0, maxWidth, maxHeight);
+  return new Promise<RGB[][]>((resolve, reject) => {
+    const img = new Image();
 
-  // Use a larger initial font size and scale down to fit
-  // This helps emojis render better at low resolution
-  let fontSize = Math.min(maxWidth, maxHeight) * 0.9; // Start at 90% of smaller dimension
-  ctx.font = `${fontSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+    img.onload = () => {
+      // Create canvas for rendering
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-  let metrics = ctx.measureText(emoji);
-
-  // Adjust font size to fit both width and height
-  while (
-    (metrics.width > maxWidth * 0.95 || fontSize > maxHeight * 0.95) &&
-    fontSize > 1
-  ) {
-    fontSize -= 0.5;
-    ctx.font = `${fontSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial`;
-    metrics = ctx.measureText(emoji);
-  }
-
-  // Center the emoji perfectly
-  const x = maxWidth / 2;
-  const y = maxHeight / 2;
-
-  // Draw emoji
-  ctx.fillText(emoji, x, y);
-
-  // Get pixel data
-  const imageData = ctx.getImageData(0, 0, maxWidth, maxHeight);
-  const pixels: RGB[][] = [];
-
-  // Convert to RGB grid
-  for (let row = 0; row < maxHeight; row++) {
-    const pixelRow: RGB[] = [];
-    for (let col = 0; col < maxWidth; col++) {
-      const i = (row * maxWidth + col) * 4;
-      const r = imageData.data[i];
-      const g = imageData.data[i + 1];
-      const b = imageData.data[i + 2];
-      const a = imageData.data[i + 3];
-
-      // If alpha is very low, treat as transparent (black)
-      if (a < 10) {
-        pixelRow.push({ r: 0, g: 0, b: 0 });
-      } else {
-        pixelRow.push({ r, g, b });
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error("Failed to get canvas context"));
+        return;
       }
-    }
-    pixels.push(pixelRow);
-  }
 
-  return pixels;
+      canvas.width = largeWidth;
+      canvas.height = largeHeight;
+
+      // Draw the image
+      ctx.drawImage(img, 0, 0);
+
+      // Get pixel data
+      const largeImageData = ctx.getImageData(0, 0, largeWidth, largeHeight);
+
+      // Downsample to target resolution
+      const pixels: RGB[][] = [];
+
+      for (let row = 0; row < maxHeight; row++) {
+        const pixelRow: RGB[] = [];
+
+        for (let col = 0; col < maxWidth; col++) {
+          // Average pixels in the scale x scale block
+          let r = 0;
+          let g = 0;
+          let b = 0;
+          let a = 0;
+          const samples = scale * scale;
+
+          for (let dy = 0; dy < scale; dy++) {
+            for (let dx = 0; dx < scale; dx++) {
+              const srcY = row * scale + dy;
+              const srcX = col * scale + dx;
+              const i = (srcY * largeWidth + srcX) * 4;
+
+              r += largeImageData.data[i];
+              g += largeImageData.data[i + 1];
+              b += largeImageData.data[i + 2];
+              a += largeImageData.data[i + 3];
+            }
+          }
+
+          // Average the values
+          r = Math.round(r / samples);
+          g = Math.round(g / samples);
+          b = Math.round(b / samples);
+          a = Math.round(a / samples);
+
+          // If mostly transparent, use black
+          if (a < 10) {
+            pixelRow.push({ r: 0, g: 0, b: 0 });
+          } else {
+            pixelRow.push({ r, g, b });
+          }
+        }
+
+        pixels.push(pixelRow);
+      }
+
+      URL.revokeObjectURL(url);
+      resolve(pixels);
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Failed to load emoji image"));
+    };
+
+    img.src = url;
+  });
 }
 
 /**
- * Renders an emoji with a specific color
+ * Renders an emoji with a specific color (monochrome mode)
  * @param emoji - The emoji to render
  * @param color - RGB color to apply (replaces non-black pixels)
  * @param maxWidth - Maximum width in pixels
  * @param maxHeight - Maximum height in pixels
- * @returns 2D array of RGB values
+ * @returns Promise resolving to 2D array of RGB values
  */
-export function emojiToPixelsWithColor(
+export async function emojiToPixelsWithColor(
   emoji: string,
   color: RGB,
   maxWidth = CANVAS_WIDTH,
   maxHeight = CANVAS_HEIGHT,
-): RGB[][] {
-  const pixels = emojiToPixels(emoji, maxWidth, maxHeight);
+): Promise<RGB[][]> {
+  const pixels = await emojiToPixels(emoji, maxWidth, maxHeight);
 
   // Replace non-black pixels with the specified color
   return pixels.map((row) =>

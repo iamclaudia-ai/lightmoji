@@ -277,10 +277,10 @@ export function LightmojiStudio() {
     setFrames(newFrames);
   };
 
-  const handleEmojiSelect = (emoji: string) => {
+  const handleEmojiSelect = async (emoji: string) => {
     try {
-      // Convert emoji to pixels preserving original colors
-      const emojiPixels = emojiToPixels(emoji);
+      // Convert emoji to pixels preserving original colors (async now!)
+      const emojiPixels = await emojiToPixels(emoji);
 
       // Set the active layer's pixels to the emoji
       const newFrames = [...frames];

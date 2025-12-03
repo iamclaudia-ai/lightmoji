@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Emoji Test</title>
+</head>
+<body>
+    <canvas id="test" width="60" height="26"></canvas>
+    <div id="output"></div>
+    <script>
+        const canvas = document.getElementById('test');
+        const ctx = canvas.getContext('2d');
+        
+        // Try to render emoji
+        ctx.font = '24px "Apple Color Emoji", "Segoe UI Emoji", Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('😀', 30, 13);
+        
+        // Get pixel data
+        const imageData = ctx.getImageData(0, 0, 60, 26);
+        
+        // Sample some pixels
+        const samples = [];
+        for (let i = 0; i < 10; i++) {
+            const idx = Math.floor(Math.random() * (imageData.data.length / 4)) * 4;
+            const r = imageData.data[idx];
+            const g = imageData.data[idx + 1];
+            const b = imageData.data[idx + 2];
+            const a = imageData.data[idx + 3];
+            if (a > 0) {
+                samples.push(`rgb(${r}, ${g}, ${b}) a=${a}`);
+            }
+        }
+        
+        document.getElementById('output').innerHTML = '<h3>Sample pixels:</h3>' + samples.join('<br>');
+    </script>
+</body>
+</html>
