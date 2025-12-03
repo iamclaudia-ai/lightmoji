@@ -282,6 +282,17 @@ export function LightmojiStudio() {
       // Convert emoji to pixels preserving original colors (async now!)
       const emojiPixels = await emojiToPixels(emoji);
 
+      // Validate the pixel grid
+      if (
+        !emojiPixels ||
+        !Array.isArray(emojiPixels) ||
+        emojiPixels.length === 0
+      ) {
+        console.error("Invalid emoji pixels returned:", emojiPixels);
+        alert("Failed to render emoji: Invalid pixel data");
+        return;
+      }
+
       // Set the active layer's pixels to the emoji
       const newFrames = [...frames];
       const frame = newFrames[currentFrameIndex];
@@ -306,7 +317,9 @@ export function LightmojiStudio() {
       setFrames(newFrames);
     } catch (error) {
       console.error("Failed to render emoji:", error);
-      alert("Failed to render emoji. Check console for details.");
+      alert(
+        `Failed to render emoji: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
     }
   };
 
