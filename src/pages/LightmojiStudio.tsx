@@ -6,7 +6,7 @@ import { EmojiPicker } from "../components/EmojiPicker/EmojiPicker";
 import { LayersPanel } from "../components/LayersPanel/LayersPanel";
 import { PixelCanvas } from "../components/PixelCanvas/PixelCanvas";
 import type { Frame, RGB, Tool } from "../types/lightmoji";
-import { emojiToPixelsWithColor } from "../utils/emoji-to-pixels";
+import { emojiToPixels } from "../utils/emoji-to-pixels";
 import { downloadGIF, framesToGIF } from "../utils/gif-encoder";
 import { type ShiftDirection, shiftLayer } from "../utils/layer-transform";
 import {
@@ -279,8 +279,8 @@ export function LightmojiStudio() {
 
   const handleEmojiSelect = (emoji: string) => {
     try {
-      // Convert emoji to pixels using current color
-      const emojiPixels = emojiToPixelsWithColor(emoji, selectedColor);
+      // Convert emoji to pixels preserving original colors
+      const emojiPixels = emojiToPixels(emoji);
 
       // Set the active layer's pixels to the emoji
       const newFrames = [...frames];

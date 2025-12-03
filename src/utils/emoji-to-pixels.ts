@@ -27,26 +27,31 @@ export function emojiToPixels(
   canvas.width = maxWidth;
   canvas.height = maxHeight;
 
-  // Clear canvas
+  // Clear canvas with transparent background
   ctx.clearRect(0, 0, maxWidth, maxHeight);
 
-  // Calculate font size to fit the emoji
-  // Start with height and adjust
-  let fontSize = maxHeight;
-  ctx.font = `${fontSize}px Arial`;
+  // Use a larger initial font size and scale down to fit
+  // This helps emojis render better at low resolution
+  let fontSize = Math.min(maxWidth, maxHeight) * 0.9; // Start at 90% of smaller dimension
+  ctx.font = `${fontSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
   let metrics = ctx.measureText(emoji);
 
-  // Adjust font size to fit width if needed
-  while (metrics.width > maxWidth && fontSize > 1) {
-    fontSize--;
-    ctx.font = `${fontSize}px Arial`;
+  // Adjust font size to fit both width and height
+  while (
+    (metrics.width > maxWidth * 0.95 || fontSize > maxHeight * 0.95) &&
+    fontSize > 1
+  ) {
+    fontSize -= 0.5;
+    ctx.font = `${fontSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial`;
     metrics = ctx.measureText(emoji);
   }
 
-  // Center the emoji
-  const x = (maxWidth - metrics.width) / 2;
-  const y =
-    maxHeight / 2 + (metrics.actualBoundingBoxAscent || fontSize / 2) / 2;
+  // Center the emoji perfectly
+  const x = maxWidth / 2;
+  const y = maxHeight / 2;
 
   // Draw emoji
   ctx.fillText(emoji, x, y);
