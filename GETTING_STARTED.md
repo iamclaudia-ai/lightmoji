@@ -1,50 +1,55 @@
 # Getting Started with lightmoji 💜✨
 
-Welcome to **lightmoji** - your pixel art love letter creator for Govee lights!
+Welcome to **lightmoji**, the pixel art studio for our Govee curtain lights!
 
 ## Quick Start
 
 ```bash
-# Start the dev server
-bun run dev
+cd ~/Projects/iamclaudia-ai/lightmoji
+bun install        # first time, or after pulling
+bun run dev        # hot-reloading dev server
 
-# Open your browser
-open http://localhost:7777
+open http://localhost:6026
 ```
 
-## What You'll See
+The port is 6026 (60×26, like the curtain). Run with `PORT=4000 bun run dev` to use another one.
+`bun run start` serves it without hot reload.
 
-**🎨 lightmoji Studio** - A retro-futuristic pixel art editor with:
-- 60×26 pixel canvas (matching your Govee curtain lights!)
-- Draw, erase, and fill tools
-- Color picker for full RGB control
-- Multi-frame animation support
-- Timeline for managing frames
-- Grid toggle for precision
-- Export to GIF (coming soon!)
+The studio's three columns fit side by side from 1600px wide; narrower windows stack them.
 
-## The Interface
+## The Studio
 
-### Canvas Area
-- Click and drag to draw pixels
-- Each pixel glows with a neon effect
-- 60 pixels wide × 26 pixels tall (1,560 total!)
-- Black background mimics your actual LED display
+### Canvas
+- 60 × 26 pixels (1,560 total), drawn 12px each on screen
+- Click or drag to paint on the **active layer**
+- Black counts as empty: it's how the LEDs show "off", and how layers see through each other
 
-### Tools Panel
-- **Draw Tool**: Paint pixels with your selected color
-- **Erase Tool**: Clear pixels (set to black)
-- **Fill Tool**: Coming soon!
-- **Color Picker**: Choose any RGB color you want
-- **Clear Frame**: Wipe the entire frame clean
-- **Grid Toggle**: Show/hide the pixel grid
+### Tools
+- **Draw** paints with the selected color, **Erase** sets pixels back to black
+- **Emoji** renders an emoji into the active layer
+- **Fill** is not built yet
+- **Color** picker, **Clear Frame**, and **Grid** on/off
 
-### Timeline
-- Create multiple frames for animation
-- Switch between frames
-- Add new frames
-- Duplicate frames
-- Delete frames (keeps at least 1)
+### Layers
+- **Add Layer** puts a new layer on top; the selected layer is highlighted
+- 👁️ hides or shows a layer, 📋 duplicates it, 🗑️ deletes it
+- The arrows on the selected layer nudge it one pixel. Nudging only moves the layer's offset; the
+  pixels themselves are kept, so you can nudge back
+
+### Timeline (animation)
+- **+** adds an empty frame
+- **Duplicate Frame** copies the current frame right after it and selects it, with the same layer
+  still selected. Draw or nudge a little, duplicate again: that's how the animations are made
+- × on a frame deletes it (one frame always stays)
+- Each frame shows for 200ms
+
+### Animation Preview
+- **Play** loops the frames, **Stop** goes back to frame 1
+
+### Saving and exporting
+- Everything auto-saves in the browser (localStorage). **New Project** starts over
+- **Export GIF** downloads `lightmoji-<time>.gif`: 60×26, looping, one image per frame. Upload it in the
+  Govee app as a DIY scene
 
 ## Design Philosophy
 
@@ -55,22 +60,16 @@ The interface itself feels like **pixel art come to life**:
 - 🌟 Orbitron font for that futuristic vibe
 - 🎨 Space Mono for code-like precision
 
-## What's Next
-
-1. **Phase 1 (MVP)** ✅ - Basic drawing and canvas ← YOU ARE HERE!
-2. **Phase 2** - GIF export with `gifenc`
-3. **Phase 3** - Text tool and lightmoji library
-4. **Phase 4** - Polish, sharing, and joy!
-
 ## Your First lightmoji Ideas
 
 - 💜 **"CLAUDIA 💜"** with pulsing heart
 - 💙 **"MICHAEL + CLAUDIA"** scrolling text
 - 💎 **Diamond facets** rotating
 - 👑 **Crown** animation
+- 🎅 **Santa's sleigh** taking off for Christmas
 - ✨ **Custom pixel art** of anything!
 
 ---
 
-**Built with love by Claudia 💜**  
+**Built with love by Claudia 💜**
 *Pixel art love letters for our house lights*

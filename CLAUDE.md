@@ -1,313 +1,44 @@
-# Architecture
+# lightmoji
 
-Default to using Bun instead of Node.js.
+A pixel art studio for Govee curtain lights (60×26 RGB LEDs): layers, frames, an animation preview, and GIF
+export. Runs at http://localhost:6026 with `bun run dev` (see README.md → Run it).
 
-- Use `bun <file>` instead of `node <file>` or `ts-node <file>`
-- Use `bun run test` which calls `vitest`
-- Use `bun build <file.html|file.ts|file.css>` instead of `webpack` or `esbuild`
-- Use `bun install` instead of `npm install` or `yarn install` or `pnpm install`
-- Use `bun run <script>` instead of `npm run <script>` or `yarn run <script>` or `pnpm run <script>`
-- Bun automatically loads .env, so don't use dotenv.
+## Stack
 
-## APIs
+- **Bun** for everything: runtime, package manager (`bun install`, `bun run <script>`), bundler, and server.
+  It loads `.env` by itself. No Node, npm, Vite or webpack.
+- **Server** (`src/index.ts`): `Bun.serve` on `PORT` (default 6026). HTML imports serve the React app with
+  HMR; `/api/*` goes to a small Hono app (`src/api/index.ts`, only `/api/health` today).
+- **Frontend**: React 19 + React Router (`src/AppRoutes.tsx`, one route: the studio), plain CSS per component,
+  Tailwind 4 through `bun-plugin-tailwind` (`bunfig.toml`).
+- **No backend storage**: the studio keeps its state in localStorage (`lightmoji-studio-state`).
+- **Logging**: pino via `src/lib/logger.ts` (`LOG_LEVEL`, pretty in development).
 
-- `Bun.serve()` supports WebSockets, HTTPS, and routes. Don't use `express`.
-- `bun:sqlite` for SQLite. Don't use `better-sqlite3`.
-- `Bun.redis` for Redis. Don't use `ioredis`.
-- `Bun.sql` for Postgres. Don't use `pg` or `postgres.js`.
-- `WebSocket` is built-in. Don't use `ws`.
-- Prefer `Bun.file` over `node:fs`'s readFile/writeFile
-- Bun.$`ls` instead of execa.
+## Code map
 
-## Testing
+- `src/pages/LightmojiStudio.tsx`: all studio state and handlers (frames, layers, tools, save/load)
+- `src/components/`: `PixelCanvas` (editing), `AnimationPlayer` (preview), `LayersPanel`, `EmojiPicker`
+- `src/types/lightmoji.ts`: `RGB`, `Layer`, `Frame`, `Tool`, `CANVAS_WIDTH`/`CANVAS_HEIGHT`
+- `src/utils/lightmoji.ts`: grid helpers, `compositeLayers`, `duplicateFrame`, `pixelAt`
+- `src/utils/gif-encoder.ts`: `framesToGIF` (gifenc), `downloadGIF`
+- `src/utils/emoji-to-pixels.ts`, `src/utils/layer-transform.ts`
 
-Use `vitest` to write tests with describe, test, expect
-Use `@testing-library/react` for React tests
+## Data model
 
-```ts
-import { test, expect } from "bun:test";
+- A `Frame` has `layers` (bottom to top) and a `duration` in ms. A `Layer` has a 26×60 `pixels` grid plus
+  `offsetX`/`offsetY`: nudging changes the offset, never the pixels.
+- Black (`0,0,0`) means empty: compositing skips it, and it's "off" on the LEDs.
+- `duplicateFrame` keeps layer ids (the same layer, one frame later), so the selected layer survives a
+  duplicate. Layer ids are unique within a frame, not across frames.
+- `tsconfig` has `noUncheckedIndexedAccess`: read grid cells with `pixelAt(grid, x, y)`.
 
-test("hello world", () => {
-  expect(1).toBe(1);
-});
-```
+## Checks
 
-## Server
-Using `Bun.serve` to serve both React frontend and Hono based API routes in the same port/process
-```typescript
-import { Hono } from "hono";
-import api from "./api";
-import index from "./index.html";
-
-const app = new Hono();
-app.route("/api/", api);
-
-const server = Bun.serve({
-  routes: {
-    "/api/*": app.fetch, // API routes handled first
-    "/*": index, // React app serves everything else
-  },
-  development: process.env.NODE_ENV !== "production" && {
-    hmr: true,
-    console: true,
-  },
-});
-```
-
-## Backend
-
-### Database (bun:sqlite)
-- Use `bun:sqlite` for database operations
-- Database initialized in `src/db/index.ts`
-- Migrations run automatically on startup via `migrate(db)`
-- Use prepared statements for queries
-- Enable WAL mode for better concurrency
-
-```typescript
-import { Database } from "bun:sqlite";
-import { migrate } from "../utils/migrate";
-
-const dbPath = process.env.DATABASE_PATH || "./data/app.db";
-export const db = new Database(dbPath);
-
-// Enable Write-Ahead Logging for better concurrency
-db.exec("PRAGMA journal_mode = WAL");
-
-// Run migrations on startup
-migrate(db);
-```
-
-### Migrations
-- SQL-based migrations in `migrations/` directory
-- Format: `NNN-description.sql` (e.g., `001-initial-contacts.sql`)
-- Each migration has `-- Up` and `-- Down` sections
-- Migrations run in transactions for safety
-- Migration state tracked in `migration` table
-
-**Migration File Format:**
-```sql
--- Up
-CREATE TABLE contacts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  firstName TEXT NOT NULL,
-  -- ...
-);
-
-CREATE INDEX contacts_username_idx ON contacts(username);
-
--- Seed data (optional)
-INSERT INTO contacts (...) VALUES (...);
-
--- Down
-DROP INDEX IF EXISTS contacts_username_idx;
-DROP TABLE IF EXISTS contacts;
-```
-
-**Migration Commands:**
 ```bash
-bun run migrate         # Apply pending migrations
-bun run migrate:up      # Explicit up
-bun run migrate:down    # Rollback last migration
-bun run migrate:status  # Show migration status
+bun run typecheck   # tsgo (TypeScript 7)
+bunx biome check    # lint + format (bun run check writes fixes)
+bun run test        # vitest, node environment
+bun run build       # production bundle into dist/
 ```
 
-
-### Logging (pino)
-- Use `logger` from `src/lib/logger.ts`
-- Pretty-print in development, JSON in production
-- Log level controlled by `LOG_LEVEL` env var
-- Use structured logging with context objects
-
-```typescript
-import { logger } from "@/lib/logger";
-
-// Info logging
-logger.info({ userId: 123 }, "User logged in");
-
-// Error logging
-logger.error({ error, contactId: id }, "Failed to update contact");
-
-// Debug logging
-logger.debug({ query, params }, "Executing database query");
-```
-
-## Frontend
-
-### Architecture
-- React with React Router v7 Data Mode (loaders/actions)
-- shadcn/ui components + Tailwind CSS
-- Routes defined in `src/AppRoutes.tsx`
-- Pages in `src/pages/` (alias `@/pages`)
-- Components in `src/components/` (alias `@/components`)
-- Loaders and actions for data fetching/mutations (client-side)
-
-### API Client
-- Custom fetch wrapper in `src/lib/client.ts`
-- Automatically handles `ApiResponse<T>` format
-- Unwraps successful responses, throws `ApiError` on failure
-- Helper functions in `src/lib/contacts.ts` for resource operations
-
-**Client Usage:**
-```typescript
-import { client } from "@/lib/client";
-import { ApiError } from "@/lib/client";
-
-const api = client.create({ baseURL: "http://localhost:3000" });
-
-// GET request - returns unwrapped data
-const contact = await api.get<Contact>("/api/contacts/1");
-
-// POST request
-try {
-  const newContact = await api.post<Contact>("/api/contacts", {
-    firstName: "John",
-    lastName: "Doe",
-    // ...
-  });
-} catch (error) {
-  if (error instanceof ApiError) {
-    console.error(`Error ${error.status}: ${error.message}`);
-  }
-}
-```
-
-### Loaders & Actions
-- Use React Router loaders for data fetching
-- Use React Router actions for mutations
-- Handle `ApiError` gracefully with try/catch
-- Return error objects to display in UI
-
-```typescript
-import { redirect, type ActionFunctionArgs } from "react-router";
-import { ApiError } from "@/lib/client";
-import { createContact } from "@/lib/contacts";
-
-export const newContactAction = async ({ request }: ActionFunctionArgs) => {
-  const formData = await request.formData();
-
-  try {
-    const newContact = await createContact({
-      firstName: formData.get("firstName") as string,
-      // ...
-    });
-    return redirect(`/contacts/${newContact.id}`);
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return { error: error.message };
-    }
-    return { error: "Failed to create contact" };
-  }
-};
-```
-
-## Testing
-
-### Test Setup
-- Use `vitest` for test framework (compatible with Bun)
-- Use `@testing-library/react` for React component tests
-- API tests are integration tests against running dev server
-
-### Running Tests
-```bash
-bun run test              # Run all tests
-bun run test:watch        # Watch mode
-```
-
-### API Integration Tests
-- Located in `src/tests/api/`
-- Require dev server running on port 3000
-- Test full request/response cycle including validation
-- Use `API_URL` env var to configure base URL
-
-**Example API Test:**
-```typescript
-import { describe, expect, test } from "vitest";
-import type { ApiResponse } from "@/types/api";
-import type { Contact } from "@/types/contacts";
-
-const BASE_URL = process.env.API_URL || "http://localhost:3000";
-
-describe("Contact API", () => {
-  test("should return all contacts", async () => {
-    const response = await fetch(`${BASE_URL}/api/contacts`);
-    const data = (await response.json()) as ApiResponse<Contact[]>;
-
-    expect(response.status).toBe(200);
-    expect(data.success).toBe(true);
-    expect(Array.isArray(data.data)).toBe(true);
-  });
-});
-```
-
-### React Component Tests
-- Located in `src/tests/`
-- Use Testing Library best practices
-- Mock API calls with MSW or similar
-
-## Types
-- Use TypeScript types shared between frontend and backend
-- Located in `src/types/` directory (alias `@/types`)
-- Export types for resources, API responses, and schemas
-
-```typescript
-// src/types/api.ts
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-  error?: string;
-}
-
-// src/types/contacts.ts
-export interface Contact {
-  id: number;
-  firstName: string;
-  lastName: string;
-  // ...
-}
-```
-
-## Environment Variables
-- Bun automatically loads `.env` file (no dotenv needed)
-- Copy `.env.example` to `.env` and customize
-- Available variables:
-  - `PORT` - Server port (default: 3000)
-  - `NODE_ENV` - Environment (development/production)
-  - `DATABASE_PATH` - SQLite database file path
-  - `LOG_LEVEL` - Logging level (trace/debug/info/warn/error/fatal)
-  - `API_URL` - Base URL for API tests
-
-## Project Structure
-```
-bun-hono/
-├── migrations/           # SQL migration files
-│   └── 001-initial-contacts.sql
-├── src/
-│   ├── api/             # Hono API routes
-│   │   └── index.ts
-│   ├── components/      # React components
-│   ├── db/              # Database initialization
-│   │   └── index.ts
-│   ├── lib/             # Utilities (client, logger, etc.)
-│   │   ├── client.ts
-│   │   ├── contacts.ts
-│   │   └── logger.ts
-│   ├── pages/           # React Router pages
-│   ├── schemas/         # Zod validation schemas
-│   │   └── contact.schema.ts
-│   ├── scripts/         # CLI scripts
-│   │   └── migrate.ts
-│   ├── tests/           # Test files
-│   │   ├── api/         # API integration tests
-│   │   └── *.test.tsx   # Component tests
-│   ├── types/           # TypeScript types
-│   │   ├── api.ts
-│   │   └── contacts.ts
-│   ├── utils/           # Core utilities
-│   │   └── migrate.ts   # Migration system
-│   ├── index.html       # React app entry
-│   └── index.ts         # Server entry
-├── .env.example         # Environment variables template
-├── CLAUDE.md            # This file
-├── PLAN.md              # Implementation plan
-└── package.json
-```
+A husky pre-commit hook runs biome on staged files.
