@@ -10,12 +10,15 @@ import { emojiToPixels } from "../utils/emoji-to-pixels";
 import { downloadGIF, framesToGIF } from "../utils/gif-encoder";
 import { type ShiftDirection, shiftLayer } from "../utils/layer-transform";
 import {
+  type Cell,
   clearFrame,
   createEmptyFrame,
   createEmptyLayer,
   duplicateFrame,
   duplicateLayer,
+  frameIndexAfterDelete,
   hexToRgb,
+  paintLayerCells,
   rgbToHex,
 } from "../utils/lightmoji";
 import "./LightmojiStudio.css";
@@ -135,39 +138,24 @@ export function LightmojiStudio() {
     }
   }, [frames, currentFrameIndex, selectedColor, showGrid]);
 
-  const handlePixelChange = (
-    layerId: string,
-    x: number,
-    y: number,
-    color: RGB,
-  ) => {
-    const newFrames = [...frames];
-    const frame = currentFrame;
-
-    // Find the layer and update its pixels
-    const newLayers = frame.layers.map((layer) => {
-      if (layer.id !== layerId) return layer;
-
-      const newPixels = layer.pixels.map((row, rowIndex) =>
-        rowIndex === y
-          ? row.map((pixel, colIndex) =>
-              colIndex === x ? { ...color } : pixel,
-            )
-          : row,
-      );
-
-      return {
-        ...layer,
-        pixels: newPixels,
-      };
-    });
-
-    newFrames[currentFrameIndex] = {
-      ...frame,
-      layers: newLayers,
-    };
-
-    setFrames(newFrames);
+  // Paint canvas cells onto a layer of the current frame. Mouse moves can
+  // arrive faster than React re-renders, so update from the latest frames,
+  // not the ones this render closed over.
+  const handlePaint = (layerId: string, cells: Cell[], color: RGB) => {
+    setFrames((prev) =>
+      prev.map((frame, index) =>
+        index === currentFrameIndex
+          ? {
+              ...frame,
+              layers: frame.layers.map((layer) =>
+                layer.id === layerId
+                  ? paintLayerCells(layer, cells, color)
+                  : layer,
+              ),
+            }
+          : frame,
+      ),
+    );
   };
 
   const addFrame = () => {
@@ -177,11 +165,10 @@ export function LightmojiStudio() {
 
   const deleteFrame = (index: number) => {
     if (frames.length === 1) return; // Keep at least one frame
-    const newFrames = frames.filter((_, i) => i !== index);
-    setFrames(newFrames);
-    if (currentFrameIndex >= newFrames.length) {
-      setCurrentFrameIndex(newFrames.length - 1);
-    }
+    setFrames(frames.filter((_, i) => i !== index));
+    setCurrentFrameIndex(
+      frameIndexAfterDelete(currentFrameIndex, index, frames.length - 1),
+    );
   };
 
   const duplicateCurrentFrame = () => {
@@ -391,7 +378,7 @@ export function LightmojiStudio() {
           <PixelCanvas
             frame={currentFrame}
             activeLayerId={activeLayerId}
-            onPixelChange={handlePixelChange}
+            onPaint={handlePaint}
             selectedColor={selectedColor}
             selectedTool={selectedTool}
             showGrid={showGrid}
@@ -411,7 +398,7 @@ export function LightmojiStudio() {
             <AnimationPlayer
               frames={frames}
               isPlaying={isPlaying}
-              pixelSize={8}
+              maxPixelSize={8}
             />
             <div className="preview-controls">
               <button

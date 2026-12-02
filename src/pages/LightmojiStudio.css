@@ -137,11 +137,13 @@
 .studio-workspace {
   display: grid;
   grid-template-columns: 1fr 380px 380px;
+  grid-template-areas: "canvas preview tools";
   gap: 2rem;
   align-items: start;
 }
 
 .canvas-area {
+  grid-area: canvas;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -166,6 +168,7 @@
 
 /* Tools Panel */
 .tools-panel {
+  grid-area: tools;
   background: rgba(10, 10, 10, 0.6);
   border: 2px solid rgba(147, 51, 234, 0.3);
   border-radius: 12px;
@@ -403,6 +406,7 @@
 
 /* Preview Area */
 .preview-area {
+  grid-area: preview;
   background: rgba(10, 10, 10, 0.6);
   border: 2px solid rgba(147, 51, 234, 0.3);
   border-radius: 12px;
@@ -421,27 +425,41 @@
   flex: 1;
 }
 
-/* Responsive */
+/* Responsive. Under 1600px the preview moves under the canvas and the tools
+   stay beside them: drawing needs the tools in reach. */
 @media (max-width: 1600px) {
   .studio-workspace {
     grid-template-columns: 1fr 380px;
+    /* 1fr takes the extra height of the tall tools column, so the preview
+       sits right under the canvas instead of being pushed down */
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "canvas tools"
+      "preview tools";
   }
-  
+
   .preview-area {
-    grid-column: 1 / -1;
+    width: 100%;
     max-width: 600px;
-    margin: 0 auto;
+    justify-self: center;
   }
 }
 
+/* One column: canvas, then tools, then the preview */
 @media (max-width: 1200px) {
   .studio-workspace {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-template-areas:
+      "canvas"
+      "tools"
+      "preview";
   }
-  
+
   .tools-panel {
+    width: 100%;
     max-width: 600px;
-    margin: 0 auto;
+    justify-self: center;
   }
 }
 
