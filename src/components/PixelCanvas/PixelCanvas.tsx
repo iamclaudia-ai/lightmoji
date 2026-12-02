@@ -1,8 +1,13 @@
 // PixelCanvas - The star of the show! 💜✨
 import { type MouseEvent, useEffect, useRef } from "react";
-import type { Frame, RGB } from "../../types/lightmoji";
+import type { Frame, RGB, Tool } from "../../types/lightmoji";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, PIXEL_SIZE } from "../../types/lightmoji";
-import { compositeLayers, isPixelEmpty, rgbToHex } from "../../utils/lightmoji";
+import {
+  compositeLayers,
+  isPixelEmpty,
+  pixelAt,
+  rgbToHex,
+} from "../../utils/lightmoji";
 import "./PixelCanvas.css";
 
 interface PixelCanvasProps {
@@ -10,7 +15,7 @@ interface PixelCanvasProps {
   activeLayerId: string;
   onPixelChange: (layerId: string, x: number, y: number, color: RGB) => void;
   selectedColor: RGB;
-  selectedTool: "draw" | "erase" | "fill";
+  selectedTool: Tool;
   showGrid: boolean;
 }
 
@@ -43,7 +48,7 @@ export function PixelCanvas({
     // Draw composited pixels
     for (let y = 0; y < CANVAS_HEIGHT; y++) {
       for (let x = 0; x < CANVAS_WIDTH; x++) {
-        const pixel = composited[y][x];
+        const pixel = pixelAt(composited, x, y);
         if (!isPixelEmpty(pixel)) {
           ctx.fillStyle = rgbToHex(pixel);
           ctx.fillRect(x * PIXEL_SIZE, y * PIXEL_SIZE, PIXEL_SIZE, PIXEL_SIZE);

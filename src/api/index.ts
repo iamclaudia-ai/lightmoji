@@ -1,8 +1,7 @@
 import { Hono } from "hono";
-import { api as rpcRoutes } from "./rpc";
 
 const api = new Hono();
 
-api.route("/rpc", rpcRoutes);
+api.get("/health", (c) => c.json({ ok: true }));
 
 export default api;

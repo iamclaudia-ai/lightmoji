@@ -4,6 +4,23 @@
 > **Pixel art love letters for our house lights**  
 > A creative tool to design custom 60x26 animated GIFs for Govee curtain lights
 
+## Run it 🚀
+
+```bash
+cd ~/Projects/iamclaudia-ai/lightmoji
+bun install
+bun run dev
+```
+
+Then open **http://localhost:6026** (60×26, like the curtain). Set `PORT` to use another port.
+
+- Your work auto-saves in the browser (localStorage); **New Project** clears it.
+- **Export GIF** downloads a looping 60×26 GIF, ready to upload in the Govee app as a DIY scene.
+- Checks: `bun run typecheck`, `bunx biome check`, `bun run test`, `bun run build`.
+
+See [GETTING_STARTED.md](GETTING_STARTED.md) for a tour of the studio. The rest of this file is the original
+project brief from December 2025.
+
 ---
 
 ## What This Is 🎯
@@ -454,38 +471,17 @@ lightmoji/
 
 ---
 
-## Next Steps 🎯
+## Where It Stands 🎯
 
-When Michael opens this workspace:
+As of December 2026 (see [Run it](#run-it-) to start it):
 
-1. **Already renamed!** ✅
-   ```
-   ~/Projects/claudia/lightmoji
-   ```
-
-2. **Install dependencies**
-   ```bash
-   cd ~/Projects/claudia/lightmoji
-   bun install
-   bun add gifenc
-   ```
-
-3. **Copy bun-hono template structure**
-   ```bash
-   # From bun-hono template, copy the essentials
-   cd ~/Projects/scratch/bun-hono
-   cp package.json tsconfig.json vite.config.ts tailwind.config.ts ../claudia/lightmoji/
-   ```
-
-4. **Start with Phase 1 MVP**
-   - Create basic canvas component
-   - Single frame drawing
-   - Export to PNG first (simpler than GIF)
-
-5. **Build incrementally**
-   - Get each feature working before moving to next
-   - Test GIF export early
-   - Have fun! 🎨
+- ✅ Drawing and erasing on the 60×26 canvas, with a color picker and grid
+- ✅ Layers: add, hide, duplicate, delete, and nudge a layer by a pixel (non-destructive offsets)
+- ✅ Frames: add, delete, and **Duplicate Frame** (copy the previous frame, then nudge it)
+- ✅ Animation preview player
+- ✅ Emoji tool: render an emoji into the active layer
+- ✅ GIF export with `gifenc`, auto-save to localStorage
+- ⏳ Not yet: fill tool, text tool, the lightmoji library, undo/redo
 
 ---
 

@@ -82,13 +82,14 @@ export function LightmojiStudio() {
     return null;
   };
 
-  const storedState = loadStoredState();
+  // Read localStorage once, not on every render
+  const [storedState] = useState(loadStoredState);
 
-  const [frames, setFrames] = useState<Frame[]>(
-    storedState?.frames || [createEmptyFrame()],
+  const [frames, setFrames] = useState<Frame[]>(() =>
+    storedState?.frames?.length ? storedState.frames : [createEmptyFrame()],
   );
-  const [currentFrameIndex, setCurrentFrameIndex] = useState(
-    storedState?.currentFrameIndex || 0,
+  const [currentFrameIndex, setCurrentFrameIndex] = useState(() =>
+    Math.min(storedState?.currentFrameIndex ?? 0, frames.length - 1),
   );
   const [selectedTool, setSelectedTool] = useState<Tool>("draw");
   const [selectedColor, setSelectedColor] = useState<RGB>(
@@ -103,12 +104,19 @@ export function LightmojiStudio() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
-  const currentFrame = frames[currentFrameIndex];
+  // frames is never empty and currentFrameIndex stays in range; the fallbacks
+  // only satisfy the type checker.
+  const currentFrame =
+    frames[currentFrameIndex] ?? frames.at(-1) ?? createEmptyFrame();
 
-  // Set active layer to first layer if not set
+  // Keep a layer of the current frame active. A duplicated frame keeps its
+  // layer ids, so the selection carries over; otherwise (a new "+" frame,
+  // switching to a frame without that layer) fall back to the first layer.
   useEffect(() => {
-    if (!activeLayerId && currentFrame.layers.length > 0) {
-      setActiveLayerId(currentFrame.layers[0].id);
+    if (currentFrame.layers.some((layer) => layer.id === activeLayerId)) return;
+    const firstLayer = currentFrame.layers[0];
+    if (firstLayer) {
+      setActiveLayerId(firstLayer.id);
     }
   }, [currentFrame, activeLayerId]);
 
@@ -134,7 +142,7 @@ export function LightmojiStudio() {
     color: RGB,
   ) => {
     const newFrames = [...frames];
-    const frame = newFrames[currentFrameIndex];
+    const frame = currentFrame;
 
     // Find the layer and update its pixels
     const newLayers = frame.layers.map((layer) => {
@@ -224,16 +232,17 @@ export function LightmojiStudio() {
       return;
     }
 
+    const remainingLayers = currentFrame.layers.filter((l) => l.id !== layerId);
     const newFrames = [...frames];
     newFrames[currentFrameIndex] = {
       ...currentFrame,
-      layers: currentFrame.layers.filter((l) => l.id !== layerId),
+      layers: remainingLayers,
     };
     setFrames(newFrames);
 
     // Set active layer to first remaining layer
     if (layerId === activeLayerId) {
-      setActiveLayerId(newFrames[currentFrameIndex].layers[0].id);
+      setActiveLayerId(remainingLayers[0]?.id ?? "");
     }
   };
 
@@ -295,7 +304,7 @@ export function LightmojiStudio() {
 
       // Set the active layer's pixels to the emoji
       const newFrames = [...frames];
-      const frame = newFrames[currentFrameIndex];
+      const frame = currentFrame;
       const activeLayer = frame.layers.find((l) => l.id === activeLayerId);
 
       if (!activeLayer) return;

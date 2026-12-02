@@ -7,6 +7,7 @@ const app = new Hono();
 app.route("/api/", api);
 
 const server = Bun.serve({
+  port: Number(process.env.PORT ?? 6026),
   routes: {
     "/api/*": app.fetch, // API routes handled first
     "/*": index, // React app serves everything else
