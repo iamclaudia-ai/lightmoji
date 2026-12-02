@@ -109,10 +109,13 @@ export function LightmojiStudio() {
   const currentFrame =
     frames[currentFrameIndex] ?? frames.at(-1) ?? createEmptyFrame();
 
-  // Set active layer to first layer if not set
+  // Keep a layer of the current frame active. A duplicated frame keeps its
+  // layer ids, so the selection carries over; otherwise (a new "+" frame,
+  // switching to a frame without that layer) fall back to the first layer.
   useEffect(() => {
+    if (currentFrame.layers.some((layer) => layer.id === activeLayerId)) return;
     const firstLayer = currentFrame.layers[0];
-    if (!activeLayerId && firstLayer) {
+    if (firstLayer) {
       setActiveLayerId(firstLayer.id);
     }
   }, [currentFrame, activeLayerId]);

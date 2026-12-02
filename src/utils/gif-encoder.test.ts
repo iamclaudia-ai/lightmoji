@@ -103,6 +103,8 @@ describe("duplicateFrame (copy previous frame)", () => {
     const originalPixels = original.layers[0]?.pixels ?? [];
     const copyPixels = copy.layers[0]?.pixels ?? [];
     expect(copy.id).not.toBe(original.id);
+    // Same layer one frame later: the studio keeps it selected
+    expect(copy.layers[0]?.id).toBe(original.layers[0]?.id);
     expect(copy.layers[0]?.name).toBe(original.layers[0]?.name);
     expect(pixelAt(copyPixels, 5, 5)).toEqual({ r: 147, g: 51, b: 234 });
     expect(pixelAt(originalPixels, 6, 5)).toEqual({ r: 0, g: 0, b: 0 });
