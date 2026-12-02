@@ -7,17 +7,42 @@ import "./AnimationPlayer.css";
 interface AnimationPlayerProps {
   frames: Frame[];
   isPlaying: boolean;
-  pixelSize?: number;
+  maxPixelSize?: number;
 }
+
+// The canvas border, left plus right (see AnimationPlayer.css)
+const CANVAS_BORDER = 4;
+const MIN_PIXEL_SIZE = 2;
 
 export function AnimationPlayer({
   frames,
   isPlaying,
-  pixelSize = 8,
+  maxPixelSize = 8,
 }: AnimationPlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
+  const [pixelSize, setPixelSize] = useState(maxPixelSize);
   const lastFrameTimeRef = useRef<number>(0);
+
+  // Draw each LED as the largest whole number of screen pixels that fits the
+  // column, so the preview never overflows and every cell is the same size.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const fitToWidth = (width: number) => {
+      const size = Math.floor((width - CANVAS_BORDER) / CANVAS_WIDTH);
+      setPixelSize(Math.max(MIN_PIXEL_SIZE, Math.min(maxPixelSize, size)));
+    };
+
+    fitToWidth(stage.clientWidth);
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) fitToWidth(entry.contentRect.width);
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [maxPixelSize]);
 
   // Animation loop
   useEffect(() => {
@@ -92,12 +117,14 @@ export function AnimationPlayer({
 
   return (
     <div className="animation-player">
-      <canvas
-        ref={canvasRef}
-        width={CANVAS_WIDTH * pixelSize}
-        height={CANVAS_HEIGHT * pixelSize}
-        className="animation-player-canvas"
-      />
+      <div ref={stageRef} className="animation-player-stage">
+        <canvas
+          ref={canvasRef}
+          width={CANVAS_WIDTH * pixelSize}
+          height={CANVAS_HEIGHT * pixelSize}
+          className="animation-player-canvas"
+        />
+      </div>
       <div className="animation-player-info">
         Frame {currentFrameIndex + 1} / {frames.length}
       </div>

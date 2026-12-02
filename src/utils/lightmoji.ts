@@ -98,6 +98,75 @@ export function duplicateFrame(frame: Frame): Frame {
   };
 }
 
+export interface Cell {
+  x: number;
+  y: number;
+}
+
+// The cells of a straight line from one cell to another, both ends included
+// (Bresenham). A fast drag skips cells between mouse events, so a stroke
+// paints the line from the last cell to the new one.
+export function lineCells(from: Cell, to: Cell): Cell[] {
+  const cells: Cell[] = [];
+  const dx = Math.abs(to.x - from.x);
+  const dy = -Math.abs(to.y - from.y);
+  const stepX = from.x < to.x ? 1 : -1;
+  const stepY = from.y < to.y ? 1 : -1;
+  let error = dx + dy;
+  let { x, y } = from;
+
+  while (true) {
+    cells.push({ x, y });
+    if (x === to.x && y === to.y) return cells;
+    const doubled = 2 * error;
+    if (doubled >= dy) {
+      error += dy;
+      x += stepX;
+    }
+    if (doubled <= dx) {
+      error += dx;
+      y += stepY;
+    }
+  }
+}
+
+// Paint canvas cells onto a layer. A nudged layer draws its pixels at
+// (x + offsetX, y + offsetY), so a canvas cell maps back to
+// (x - offsetX, y - offsetY) in the layer's own grid. Cells that fall outside
+// that grid can't be held by this layer until it's nudged back, so they're
+// skipped. Returns the same layer when nothing changed.
+export function paintLayerCells(
+  layer: Layer,
+  cells: Cell[],
+  color: RGB,
+): Layer {
+  let pixels: RGB[][] | null = null;
+
+  for (const cell of cells) {
+    const x = cell.x - layer.offsetX;
+    const y = cell.y - layer.offsetY;
+    if (x < 0 || x >= CANVAS_WIDTH || y < 0 || y >= CANVAS_HEIGHT) continue;
+
+    pixels ??= layer.pixels.map((row) => [...row]);
+    const row = pixels[y];
+    if (row) row[x] = { ...color };
+  }
+
+  return pixels ? { ...layer, pixels } : layer;
+}
+
+// Which frame to show after deleting frame `deleted`, so the frame that was
+// selected stays selected. Deleting the selected frame shows the one after it
+// (or the new last frame).
+export function frameIndexAfterDelete(
+  current: number,
+  deleted: number,
+  remaining: number,
+): number {
+  const index = deleted < current ? current - 1 : current;
+  return Math.min(index, remaining - 1);
+}
+
 export function isPixelEmpty(pixel: RGB): boolean {
   return pixel.r === 0 && pixel.g === 0 && pixel.b === 0;
 }
