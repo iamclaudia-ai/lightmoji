@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { Frame, RGB } from "@/types/lightmoji";
-import { compositeLayers } from "@/utils/lightmoji";
+import type { Frame } from "@/types/lightmoji";
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/types/lightmoji";
+import { compositeLayers, isPixelEmpty, pixelAt } from "@/utils/lightmoji";
 import "./AnimationPlayer.css";
 
 interface AnimationPlayerProps {
@@ -9,9 +10,6 @@ interface AnimationPlayerProps {
   pixelSize?: number;
 }
 
-const CANVAS_WIDTH = 60;
-const CANVAS_HEIGHT = 26;
-
 export function AnimationPlayer({
   frames,
   isPlaying,
@@ -19,7 +17,6 @@ export function AnimationPlayer({
 }: AnimationPlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
-  const animationFrameRef = useRef<number>();
   const lastFrameTimeRef = useRef<number>(0);
 
   // Animation loop
@@ -31,11 +28,11 @@ export function AnimationPlayer({
     let animationId: number;
 
     const animate = (timestamp: number) => {
-      const currentFrame = frames[currentFrameIndex];
+      const duration = frames[currentFrameIndex]?.duration ?? 0;
       const elapsed = timestamp - lastFrameTimeRef.current;
 
       // Check if it's time to move to next frame
-      if (elapsed >= currentFrame.duration) {
+      if (elapsed >= duration) {
         const nextIndex = (currentFrameIndex + 1) % frames.length;
         setCurrentFrameIndex(nextIndex);
         lastFrameTimeRef.current = timestamp;
@@ -75,8 +72,8 @@ export function AnimationPlayer({
     // Draw pixels
     for (let y = 0; y < CANVAS_HEIGHT; y++) {
       for (let x = 0; x < CANVAS_WIDTH; x++) {
-        const pixel = pixels[y][x];
-        if (pixel.r === 0 && pixel.g === 0 && pixel.b === 0) {
+        const pixel = pixelAt(pixels, x, y);
+        if (isPixelEmpty(pixel)) {
           continue; // Skip black pixels (transparent)
         }
 

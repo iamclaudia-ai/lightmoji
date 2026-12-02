@@ -115,10 +115,11 @@ export async function emojiToPixels(
                   const srcX = col * scale + dx;
                   const i = (srcY * largeWidth + srcX) * 4;
 
-                  r += largeImageData.data[i];
-                  g += largeImageData.data[i + 1];
-                  b += largeImageData.data[i + 2];
-                  a += largeImageData.data[i + 3];
+                  const data = largeImageData.data;
+                  r += data[i] ?? 0;
+                  g += data[i + 1] ?? 0;
+                  b += data[i + 2] ?? 0;
+                  a += data[i + 3] ?? 0;
                 }
               }
 

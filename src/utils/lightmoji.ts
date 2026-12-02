@@ -48,14 +48,20 @@ export function rgbToHex(rgb: RGB): string {
 }
 
 export function hexToRgb(hex: string): RGB {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result
-    ? {
-        r: Number.parseInt(result[1], 16),
-        g: Number.parseInt(result[2], 16),
-        b: Number.parseInt(result[3], 16),
-      }
-    : { r: 0, g: 0, b: 0 };
+  const [, r, g, b] =
+    /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex) ?? [];
+  if (!r || !g || !b) return createEmptyPixel();
+  return {
+    r: Number.parseInt(r, 16),
+    g: Number.parseInt(g, 16),
+    b: Number.parseInt(b, 16),
+  };
+}
+
+// Read one pixel from a grid. Grids are always CANVAS_HEIGHT x CANVAS_WIDTH,
+// but data restored from localStorage isn't checked, so a hole reads as black.
+export function pixelAt(grid: RGB[][], x: number, y: number): RGB {
+  return grid[y]?.[x] ?? createEmptyPixel();
 }
 
 export function duplicateLayer(layer: Layer): Layer {
@@ -119,7 +125,7 @@ export function compositeLayers(layers: Layer[]): RGB[][] {
 
     for (let y = 0; y < CANVAS_HEIGHT; y++) {
       for (let x = 0; x < CANVAS_WIDTH; x++) {
-        const pixel = layer.pixels[y][x];
+        const pixel = pixelAt(layer.pixels, x, y);
 
         // If pixel is not transparent (black), draw it at offset position
         if (!isPixelEmpty(pixel)) {
@@ -127,13 +133,9 @@ export function compositeLayers(layers: Layer[]): RGB[][] {
           const targetY = y + layer.offsetY;
 
           // Only draw if target position is in bounds
-          if (
-            targetX >= 0 &&
-            targetX < CANVAS_WIDTH &&
-            targetY >= 0 &&
-            targetY < CANVAS_HEIGHT
-          ) {
-            result[targetY][targetX] = { ...pixel };
+          const targetRow = result[targetY];
+          if (targetRow && targetX >= 0 && targetX < CANVAS_WIDTH) {
+            targetRow[targetX] = { ...pixel };
           }
         }
       }

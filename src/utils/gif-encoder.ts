@@ -2,15 +2,16 @@
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import type { Frame } from "../types/lightmoji";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "../types/lightmoji";
-import { compositeLayers } from "./lightmoji";
+import { compositeLayers, pixelAt } from "./lightmoji";
 
-export function framesToGIF(frames: Frame[], loop = true): Uint8Array {
+export function framesToGIF(
+  frames: Frame[],
+  loop = true,
+): Uint8Array<ArrayBuffer> {
   // Create encoder
   const gif = GIFEncoder();
 
-  for (let i = 0; i < frames.length; i++) {
-    const frame = frames[i];
-
+  for (const [i, frame] of frames.entries()) {
     // Composite all layers into a single pixel grid
     const composited = compositeLayers(frame.layers);
 
@@ -20,7 +21,7 @@ export function framesToGIF(frames: Frame[], loop = true): Uint8Array {
     let offset = 0;
     for (let y = 0; y < CANVAS_HEIGHT; y++) {
       for (let x = 0; x < CANVAS_WIDTH; x++) {
-        const pixel = composited[y][x];
+        const pixel = pixelAt(composited, x, y);
         pixels[offset++] = pixel.r;
         pixels[offset++] = pixel.g;
         pixels[offset++] = pixel.b;
@@ -32,19 +33,13 @@ export function framesToGIF(frames: Frame[], loop = true): Uint8Array {
     const palette = quantize(pixels, 256);
     const index = applyPalette(pixels, palette);
 
-    // Add frame to GIF
-    // For the first frame, set the repeat count
-    const frameOptions: any = {
+    // Add frame to GIF. The repeat count goes on the first frame:
+    // 0 = loop forever, -1 = play once
+    gif.writeFrame(index, CANVAS_WIDTH, CANVAS_HEIGHT, {
       palette,
       delay: frame.duration, // milliseconds
-    };
-
-    // Set repeat on first frame: 0 = loop forever, -1 = play once
-    if (i === 0) {
-      frameOptions.repeat = loop ? 0 : -1;
-    }
-
-    gif.writeFrame(index, CANVAS_WIDTH, CANVAS_HEIGHT, frameOptions);
+      ...(i === 0 && { repeat: loop ? 0 : -1 }),
+    });
   }
 
   // Finish encoding and return the GIF data
@@ -52,7 +47,10 @@ export function framesToGIF(frames: Frame[], loop = true): Uint8Array {
   return gif.bytes();
 }
 
-export function downloadGIF(gifData: Uint8Array, filename = "lightmoji.gif") {
+export function downloadGIF(
+  gifData: Uint8Array<ArrayBuffer>,
+  filename = "lightmoji.gif",
+) {
   // Create a blob from the GIF data
   const blob = new Blob([gifData], { type: "image/gif" });
 
