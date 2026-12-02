@@ -238,7 +238,9 @@ final class Probe: NSObject, ObservableObject {
   private func nextNotification(until deadline: Date) async -> Data? {
     if !inbox.isEmpty { return inbox.removeFirst() }
     let timer = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow)))
+      // A cancelled sleep throws; without this check the stale timer would wake the next waiter.
+      guard (try? await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow)))) != nil
+      else { return }
       self?.deliver(nil)
     }
     defer { timer.cancel() }
