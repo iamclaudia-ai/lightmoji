@@ -19,14 +19,16 @@ export. Runs at http://localhost:6026 with `bun run dev` (see README.md → Run 
 - `src/pages/LightmojiStudio.tsx`: all studio state and handlers (frames, layers, tools, save/load)
 - `src/components/`: `PixelCanvas` (editing), `AnimationPlayer` (preview), `LayersPanel`, `EmojiPicker`
 - `src/types/lightmoji.ts`: `RGB`, `Layer`, `Frame`, `Tool`, `CANVAS_WIDTH`/`CANVAS_HEIGHT`
-- `src/utils/lightmoji.ts`: grid helpers, `compositeLayers`, `duplicateFrame`, `pixelAt`
+- `src/utils/lightmoji.ts`: grid helpers, `compositeLayers`, `paintLayerCells`, `lineCells` (stroke
+  interpolation), `duplicateFrame`, `frameIndexAfterDelete`, `pixelAt`
 - `src/utils/gif-encoder.ts`: `framesToGIF` (gifenc), `downloadGIF`
 - `src/utils/emoji-to-pixels.ts`, `src/utils/layer-transform.ts`
 
 ## Data model
 
 - A `Frame` has `layers` (bottom to top) and a `duration` in ms. A `Layer` has a 26×60 `pixels` grid plus
-  `offsetX`/`offsetY`: nudging changes the offset, never the pixels.
+  `offsetX`/`offsetY`: nudging changes the offset, never the pixels. Painting maps a canvas cell back into
+  the layer's grid (`paintLayerCells`: `x - offsetX`), and skips cells the nudged grid can't hold.
 - Black (`0,0,0`) means empty: compositing skips it, and it's "off" on the LEDs.
 - `duplicateFrame` keeps layer ids (the same layer, one frame later), so the selected layer survives a
   duplicate. Layer ids are unique within a frame, not across frames.

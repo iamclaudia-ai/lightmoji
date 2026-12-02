@@ -425,11 +425,14 @@
   flex: 1;
 }
 
-/* Responsive. Under 1600px the preview moves under the canvas and the tools
-   stay beside them: drawing needs the tools in reach. */
-@media (max-width: 1600px) {
+/* Responsive. The canvas area needs 790px (720px canvas plus its frame), so
+   three columns need about 1680px of viewport and two about 1260px.
+   Two columns: the preview moves under the canvas and the tools stay beside
+   them, since drawing needs the tools in reach. */
+@media (max-width: 1700px) {
   .studio-workspace {
     grid-template-columns: 1fr 380px;
+    gap: 1.5rem;
     /* 1fr takes the extra height of the tall tools column, so the preview
        sits right under the canvas instead of being pushed down */
     grid-template-rows: auto 1fr;
@@ -446,7 +449,7 @@
 }
 
 /* One column: canvas, then tools, then the preview */
-@media (max-width: 1200px) {
+@media (max-width: 1260px) {
   .studio-workspace {
     grid-template-columns: 1fr;
     grid-template-rows: none;
