@@ -16,7 +16,7 @@ The port is 6026 (60×26, like the curtain). Run with `PORT=4000 bun run dev` to
 `bun run start` serves it without hot reload.
 
 The studio shows canvas, preview and tools side by side from 1700px wide. Narrower, the preview moves under
-the canvas and the tools stay beside it; under 1260px everything stacks (canvas, tools, preview). Phones
+the canvas and the tools stay beside it; under 1275px everything stacks (canvas, tools, preview). Phones
 aren't supported: it's a desktop tool.
 
 ## The Studio

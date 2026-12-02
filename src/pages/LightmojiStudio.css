@@ -426,7 +426,7 @@
 }
 
 /* Responsive. The canvas area needs 790px (720px canvas plus its frame), so
-   three columns need about 1680px of viewport and two about 1260px.
+   three columns need about 1680px of viewport and two about 1260px (1275px with a classic 15px scrollbar).
    Two columns: the preview moves under the canvas and the tools stay beside
    them, since drawing needs the tools in reach. */
 @media (max-width: 1700px) {
@@ -449,7 +449,7 @@
 }
 
 /* One column: canvas, then tools, then the preview */
-@media (max-width: 1260px) {
+@media (max-width: 1274px) {
   .studio-workspace {
     grid-template-columns: 1fr;
     grid-template-rows: none;
