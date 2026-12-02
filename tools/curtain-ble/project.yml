@@ -1,0 +1,26 @@
+name: CurtainProbe
+options:
+  bundleIdPrefix: ai.iamclaudia
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: 6J89UB9G96
+    CODE_SIGN_STYLE: Automatic
+targets:
+  CurtainProbe:
+    type: application
+    platform: iOS
+    sources: [CurtainProbe]
+    info:
+      path: CurtainProbe/Info.plist
+      properties:
+        CFBundleDisplayName: Curtain Probe
+        UILaunchScreen: {}
+        NSBluetoothAlwaysUsageDescription: Curtain Probe talks to the Govee curtain lights over Bluetooth.
+        UIFileSharingEnabled: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.iamclaudia.curtainprobe
+        TARGETED_DEVICE_FAMILY: "1"
