@@ -11,6 +11,6 @@ app=ai.iamclaudia.curtainprobe
 
 xcrun devicectl device copy to --device $device --domain-type appDataContainer \
   --domain-identifier $app --source $here/layout.json --destination Documents/show.json >/dev/null
-echo "show.json copied; connecting (the show itself takes about 2 minutes)"
+echo "show.json copied; connecting (the show itself takes about 2½ minutes)"
 timeout 240 xcrun devicectl device process launch --console --terminate-existing --device $device \
   $app -- -show show.json -scanSeconds 30
