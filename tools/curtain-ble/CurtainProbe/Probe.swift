@@ -306,7 +306,7 @@ extension Probe: CBCentralManagerDelegate {
       let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
       let name = localName ?? peripheral.name ?? ""
       let manufacturer = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
-      // Govee's Bluetooth company IDs show up as 0x8801..0x88FF / 0xEC88 in older models.
+      // Matched by name. The H70B5 advertises manufacturer data 43 88 EC 00 02 01 01 (company 0x8843).
       let looksGovee =
         name.localizedCaseInsensitiveContains("govee") || name.hasPrefix("ihoment")
         || name.hasPrefix("GBK_") || name.hasPrefix("H6") || name.hasPrefix("H7")
