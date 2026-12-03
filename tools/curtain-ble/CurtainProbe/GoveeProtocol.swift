@@ -253,3 +253,33 @@ extension Data {
 
   var hex: String { map { String(format: "%02X", $0) }.joined(separator: " ") }
 }
+
+extension Govee {
+  /// The lightmoji#5 brightness test (tools/brightness-test/make.ts), pixel for pixel: 16 bands,
+  /// stripes red, green, blue, white at 0,17…255 and dark white at 0,2…30, ticks under bands 4/8/12/16.
+  static func brightnessFrame() -> [(UInt8, UInt8, UInt8)] {
+    let width = 60
+    let height = 26
+    var colors = [(UInt8, UInt8, UInt8)](repeating: (0, 0, 0), count: width * height)
+    func bandStart(_ i: Int) -> Int { i * width / 16 }
+    let stripes: [(Int) -> (UInt8, UInt8, UInt8)] = [
+      { (UInt8($0 * 17), 0, 0) },
+      { (0, UInt8($0 * 17), 0) },
+      { (0, 0, UInt8($0 * 17)) },
+      { (UInt8($0 * 17), UInt8($0 * 17), UInt8($0 * 17)) },
+      { (UInt8($0 * 2), UInt8($0 * 2), UInt8($0 * 2)) },
+    ]
+    for (s, color) in stripes.enumerated() {
+      for band in 0..<16 {
+        for x in bandStart(band)..<bandStart(band + 1) {
+          for y in (s * 5)..<(s * 5 + 4) { colors[y * width + x] = color(band) }
+        }
+      }
+    }
+    for band in [3, 7, 11, 15] {
+      let x = bandStart(band) + (bandStart(band + 1) - bandStart(band) - 1) / 2
+      colors[25 * width + x] = (68, 68, 68)
+    }
+    return colors
+  }
+}

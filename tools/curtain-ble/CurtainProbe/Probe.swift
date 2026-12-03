@@ -35,6 +35,7 @@ final class Probe: NSObject, ObservableObject {
     var frameWidth = 60
     var frameHeight = 26
     var brightness: UInt8 = 50
+    var pattern = "orientation"
 
     static func fromLaunchArguments() -> Options {
       let d = UserDefaults.standard
@@ -44,6 +45,7 @@ final class Probe: NSObject, ObservableObject {
       if d.object(forKey: "connect") != nil { o.connect = d.bool(forKey: "connect") }
       o.handshake = d.bool(forKey: "handshake")
       o.sendFrame = d.bool(forKey: "sendFrame")
+      if let p = d.string(forKey: "pattern") { o.pattern = p }
       if d.object(forKey: "frameWidth") != nil { o.frameWidth = d.integer(forKey: "frameWidth") }
       if d.object(forKey: "frameHeight") != nil { o.frameHeight = d.integer(forKey: "frameHeight") }
       if d.object(forKey: "brightness") != nil {
@@ -194,11 +196,12 @@ final class Probe: NSObject, ObservableObject {
     state = "sending frame"
     let w = options.frameWidth
     let h = options.frameHeight
-    let png = Govee.png(width: w, height: h, colors: Govee.orientationFrame(width: w, height: h))
+    let colors = options.pattern == "brightness" ? Govee.brightnessFrame() : Govee.orientationFrame(width: w, height: h)
+    let png = Govee.png(width: w, height: h, colors: colors)
     let effect = Govee.effectBytes(png: png, brightness: options.brightness)
     let size = min(137, p.maximumWriteValueLength(for: .withoutResponse))
     let packets = Govee.uploadPackets(effect: effect, packetSize: size)
-    log("FRAME \(w)x\(h) orientation demo: png=\(png.count)B effect=\(effect.count)B \(packets.count) packets of ≤\(size)B")
+    log("FRAME \(w)x\(h) \(options.pattern): png=\(png.count)B effect=\(effect.count)B \(packets.count) packets of ≤\(size)B")
     for packet in packets {
       while !p.canSendWriteWithoutResponse { try? await Task.sleep(for: .milliseconds(5)) }
       p.writeValue(Govee.protect(packet, key: key), for: char, type: .withoutResponse)
