@@ -3,7 +3,7 @@
 Usage: check.py <smokkelaar clone>/custom_components/govee_led_control <dir with swift.txt, orient*.png, effect*.bin>
 Run it through run.sh, which builds the Swift side first.
 """
-import sys, importlib.util, struct, zlib
+import sys, importlib.util, re, struct, zlib
 comp = sys.argv[1]; d = sys.argv[2]
 def load(name):
     spec = importlib.util.spec_from_file_location(name, f"{comp}/{name}.py")
@@ -19,13 +19,26 @@ def eq(k, v):
 for n in [0, 1, 4, 15, 16, 17, 20, 32, 137, 509]:
     plain = bytes((i * 37 + 11) % 256 for i in range(n))
     eq(f"protect{n}", crypto.protect(plain, crypto.PAIRING_KEY).hex())
-hs1 = bytes.fromhex("E7 01 A0 75 49 61 24 4E 6A 32 19 A7 FF F4 A6 10 E0 CA FF FF")
+# The replayed session commands live in h70b3_ble.py, which imports Home Assistant and bleak, so
+# read them from its source instead of importing it.
+ble = open(f"{comp}/h70b3_ble.py").read()
+def captured(name):
+    m = re.search(name + r'\s*=\s*bytes\.fromhex\(\s*"([0-9A-Fa-f ]+)"', ble)
+    assert m, f"{name} not found in h70b3_ble.py"
+    return bytes.fromhex(m.group(1))
+hs1 = captured("HANDSHAKE_1")
 eq("hs1", crypto.protect(hs1, crypto.PAIRING_KEY).hex())
+eq("plain_hs1", hs1.hex())
+eq("plain_hs2", captured("HANDSHAKE_2").hex())
+eq("plain_devinfo", captured("DEVICE_INFO_REQUEST").hex())
+eq("plain_capability", captured("CAPABILITY_REQUEST").hex())
+assert 'checked_frame(b"\\xAA\\x60\\x01")' in ble, "session start AA 60 01 changed upstream"
 # protocol module uses relative import of .const: emulate
 import types
 pkg = types.ModuleType("pkg"); pkg.__path__ = [comp]; sys.modules["pkg"] = pkg
 spec = importlib.util.spec_from_file_location("pkg.const", f"{comp}/const.py"); c = importlib.util.module_from_spec(spec); sys.modules["pkg.const"] = c; spec.loader.exec_module(c)
 spec = importlib.util.spec_from_file_location("pkg.h70b3_protocol", f"{comp}/h70b3_protocol.py"); p = importlib.util.module_from_spec(spec); sys.modules["pkg.h70b3_protocol"] = p; spec.loader.exec_module(p)
+eq("plain_session", p.checked_frame(b"\xAA\x60\x01").hex())
 eq("keepalive", p.checked_frame(b"\xAA").hex())
 eq("activate", p.checked_frame(bytes((0x33, 0x05, 0x0A, 0xFE))).hex())
 # decode swift PNGs and compare pixels to the python orientation demo / generic corners

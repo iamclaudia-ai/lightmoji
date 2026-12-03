@@ -53,8 +53,10 @@ Put them after `--`; they land in `UserDefaults`.
 
 - It writes nothing unless `-handshake` or `-sendFrame` is given. Without them it only scans, reads
   readable characteristics and disconnects.
-- Every byte it writes comes from smokkelaar's proven H70B3 code. Don't add commands that aren't
-  understood there.
+- Every command it writes comes from smokkelaar's proven H70B3 code. The one difference is the
+  picture's compression: Apple's deflate packs the PNG a few bytes differently from Python's zlib
+  (97 vs 94 bytes for their 20×26 demo), so the pixels match but the PNG bytes don't. The curtain
+  accepts it. Don't add commands that aren't understood there.
 - **Never write to the second service (`02F00000-…-FE00`).** It looks like Govee's vendor/OTA
   service (its `FF02` reads `ntf_enable`).
 - The curtain takes one central at a time and stops advertising while one is connected. Close the
@@ -76,5 +78,7 @@ Put them after `--`; they land in `UserDefaults`.
   device acknowledges with `A4 58`; then `33 05 0A FE` shows it (answer `33 05`).
 
 `GoveeProtocol.swift` ports all of it. `xcheck/run.sh <smokkelaar clone>` checks the port against
-their Python byte for byte (encryption at every block boundary, frames, PNG, effect, packets), and
-the brightness pattern against `tools/brightness-test/make.ts`.
+their Python (encryption at every block boundary, every command constant, the PNG's pixels and
+CRCs, effect, packets) and the brightness pattern against `tools/brightness-test/make.ts`. It needs
+Xcode's `swiftc`, `bun` and `uv`, plus a clone of
+https://github.com/smokkelaar/govee-individual-led-control (last checked against commit `2f0dffa`).

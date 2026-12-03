@@ -90,7 +90,7 @@ final class Probe: NSObject, ObservableObject {
     state = "scanning"
     log("SCAN start (\(options.scanSeconds)s, all devices, Govee ones logged in full)")
     let connected = central.retrieveConnectedPeripherals(withServices: [
-      CBUUID(string: "1910"), CBUUID(string: "180A"),
+      CBUUID(string: "00010203-0405-0607-0809-0A0B0C0D1910"),
     ])
     for p in connected { log("already connected to this phone: \(p.name ?? "?") \(p.identifier)") }
     central.scanForPeripherals(
@@ -196,6 +196,9 @@ final class Probe: NSObject, ObservableObject {
     state = "sending frame"
     let w = options.frameWidth
     let h = options.frameHeight
+    if options.pattern == "brightness" && (w, h) != (60, 26) {
+      return log("FRAME skipped: the brightness pattern is 60x26 only (got \(w)x\(h))")
+    }
     let colors = options.pattern == "brightness" ? Govee.brightnessFrame() : Govee.orientationFrame(width: w, height: h)
     let png = Govee.png(width: w, height: h, colors: colors)
     let effect = Govee.effectBytes(png: png, brightness: options.brightness)

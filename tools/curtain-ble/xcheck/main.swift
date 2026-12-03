@@ -7,6 +7,9 @@ for n in [0, 1, 4, 15, 16, 17, 20, 32, 137, 509] {
   print("protect\(n) \(c.map { String(format: "%02x", $0) }.joined())")
 }
 print("hs1 \(Govee.protect(Govee.handshake1, key: Govee.pairingKey).map { String(format: "%02x", $0) }.joined())")
+for (name, frame) in [("plain_hs1", Govee.handshake1), ("plain_hs2", Govee.handshake2), ("plain_session", Govee.sessionStart), ("plain_devinfo", Govee.deviceInfoRequest), ("plain_capability", Govee.capabilityRequest)] {
+  print("\(name) \(frame.map { String(format: "%02x", $0) }.joined())")
+}
 print("keepalive \(Govee.keepalive.map { String(format: "%02x", $0) }.joined())")
 print("activate \(Govee.activate.map { String(format: "%02x", $0) }.joined())")
 for (w, h) in [(20, 26), (60, 26)] {
