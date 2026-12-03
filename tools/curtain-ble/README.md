@@ -48,6 +48,7 @@ Put them after `--`; they land in `UserDefaults`.
 | `-pattern <name>` | `orientation` | `orientation`: 3×3 squares, red top left, green top right, blue bottom left, white bottom right. `brightness`: the lightmoji#5 test pattern (`tools/brightness-test`) |
 | `-frameWidth` / `-frameHeight` | `60` / `26` | picture size (the H70B3 is 20×26) |
 | `-brightness <1-100>` | `50` | whole-picture brightness byte in the upload |
+| `-show <file>` | | handshake, then play a show file from the app's `Documents` (`tools/color-cycle/layout.json`, copied by `tools/color-cycle/play.sh`): each step uploaded, then held with a keepalive every second; quits when done |
 
 ## Safety
 

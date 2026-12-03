@@ -36,6 +36,8 @@ final class Probe: NSObject, ObservableObject {
     var frameHeight = 26
     var brightness: UInt8 = 50
     var pattern = "orientation"
+    /// A show file (tools/color-cycle/layout.json) in the app's Documents: play every step in order.
+    var show: String?
 
     static func fromLaunchArguments() -> Options {
       let d = UserDefaults.standard
@@ -46,6 +48,7 @@ final class Probe: NSObject, ObservableObject {
       o.handshake = d.bool(forKey: "handshake")
       o.sendFrame = d.bool(forKey: "sendFrame")
       if let p = d.string(forKey: "pattern") { o.pattern = p }
+      o.show = d.string(forKey: "show")
       if d.object(forKey: "frameWidth") != nil { o.frameWidth = d.integer(forKey: "frameWidth") }
       if d.object(forKey: "frameHeight") != nil { o.frameHeight = d.integer(forKey: "frameHeight") }
       if d.object(forKey: "brightness") != nil {
@@ -79,7 +82,7 @@ final class Probe: NSObject, ObservableObject {
 
   func run() async {
     log(
-      "options: target=\(options.target) scan=\(options.scanSeconds)s connect=\(options.connect) handshake=\(options.handshake) sendFrame=\(options.sendFrame) frame=\(options.frameWidth)x\(options.frameHeight) brightness=\(options.brightness)"
+      "options: target=\(options.target) scan=\(options.scanSeconds)s connect=\(options.connect) handshake=\(options.handshake) sendFrame=\(options.sendFrame) show=\(options.show ?? "-") frame=\(options.frameWidth)x\(options.frameHeight) brightness=\(options.brightness)"
     )
     state = "waiting for Bluetooth"
     await withCheckedContinuation { c in
@@ -95,7 +98,11 @@ final class Probe: NSObject, ObservableObject {
     for p in connected { log("already connected to this phone: \(p.name ?? "?") \(p.identifier)") }
     central.scanForPeripherals(
       withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
-    try? await Task.sleep(for: .seconds(options.scanSeconds))
+    // A show stops scanning as soon as the curtain is heard, so it starts without waiting.
+    let scanEnd = Date().addingTimeInterval(options.scanSeconds)
+    while Date() < scanEnd && !(options.show != nil && target != nil) {
+      try? await Task.sleep(for: .milliseconds(250))
+    }
     central.stopScan()
     log("SCAN done: \(seen.count) Govee device(s), \(others.count) other device(s)")
     let named = others.values.filter { !$0.hasPrefix("-") }.sorted()
@@ -127,11 +134,16 @@ final class Probe: NSObject, ObservableObject {
     )
     log("GATT DUMP DONE")
 
-    if options.handshake || options.sendFrame {
+    if options.handshake || options.sendFrame || options.show != nil {
       await session(target)
     }
     central.cancelPeripheralConnection(target)
     finish("done")
+    if options.show != nil {
+      // A show is one command: quit, so `devicectl … --console` returns when the show ends.
+      try? await Task.sleep(for: .milliseconds(500))
+      exit(0)
+    }
   }
 
   private func finish(_ why: String) {
@@ -187,7 +199,9 @@ final class Probe: NSObject, ObservableObject {
     }
     log("SESSION ESTABLISHED: the H70B3 handshake works on this device")
 
-    if options.sendFrame {
+    if let show = options.show {
+      await playShow(named: show, p, char: writeChar, key: sessionKey)
+    } else if options.sendFrame {
       await sendFrame(p, char: writeChar, key: sessionKey)
     }
   }
@@ -200,41 +214,122 @@ final class Probe: NSObject, ObservableObject {
       return log("FRAME skipped: the brightness pattern is 60x26 only (got \(w)x\(h))")
     }
     let colors = options.pattern == "brightness" ? Govee.brightnessFrame() : Govee.orientationFrame(width: w, height: h)
+    guard await upload(colors, width: w, height: h, brightness: options.brightness, label: options.pattern, p, char: char, key: key) else { return }
+    log("FRAME ACTIVATED: look at the curtain")
+    try? await Task.sleep(for: .seconds(2))
+  }
+
+  /// Uploads one picture and shows it. True once the curtain has answered the activation.
+  private func upload(
+    _ colors: [(UInt8, UInt8, UInt8)], width w: Int, height h: Int, brightness: UInt8, label: String,
+    _ p: CBPeripheral, char: CBCharacteristic, key: Data, quiet: Bool = false
+  ) async -> Bool {
     let png = Govee.png(width: w, height: h, colors: colors)
-    let effect = Govee.effectBytes(png: png, brightness: options.brightness)
+    let effect = Govee.effectBytes(png: png, brightness: brightness)
     let size = min(137, p.maximumWriteValueLength(for: .withoutResponse))
     let packets = Govee.uploadPackets(effect: effect, packetSize: size)
-    log("FRAME \(w)x\(h) \(options.pattern): png=\(png.count)B effect=\(effect.count)B \(packets.count) packets of ≤\(size)B")
+    log("FRAME \(w)x\(h) \(label): png=\(png.count)B effect=\(effect.count)B \(packets.count) packets of ≤\(size)B")
     for packet in packets {
       while !p.canSendWriteWithoutResponse { try? await Task.sleep(for: .milliseconds(5)) }
       p.writeValue(Govee.protect(packet, key: key), for: char, type: .withoutResponse)
       try? await Task.sleep(for: .milliseconds(17))
     }
-    guard await nextPlain(key: key, prefix: [0xA4, 0x58], timeout: 8) != nil else {
-      return log("FRAME no A4 58 upload acknowledgement")
+    guard await nextPlain(key: key, prefix: [0xA4, 0x58], timeout: 8, quiet: quiet) != nil else {
+      log("FRAME no A4 58 upload acknowledgement")
+      return false
     }
-    log("FRAME upload acknowledged, activating")
-    write(Govee.activate, key: key, to: p, char: char)
-    guard await nextPlain(key: key, prefix: [0x33, 0x05], timeout: 8) != nil else {
-      return log("FRAME no 33 05 activation answer")
+    if !quiet { log("FRAME upload acknowledged, activating") }
+    write(Govee.activate, key: key, to: p, char: char, quiet: quiet)
+    guard await nextPlain(key: key, prefix: [0x33, 0x05], timeout: 8, quiet: quiet) != nil else {
+      log("FRAME no 33 05 activation answer")
+      return false
     }
-    log("FRAME ACTIVATED: look at the curtain")
-    try? await Task.sleep(for: .seconds(2))
+    return true
   }
 
-  private func write(_ plain: Data, key: Data, to p: CBPeripheral, char: CBCharacteristic) {
-    log("  → \(plain.hex)")
+  // MARK: Show
+
+  struct Show: Decodable {
+    struct Canvas: Decodable { let width: Int; let height: Int }
+    struct Step: Decodable {
+      let step: Int
+      let label: String
+      let holdMs: Int
+      /// [x, y, w, h, r, g, b] rects drawn on black, in order.
+      let paint: [[Int]]
+    }
+    let canvas: Canvas
+    let brightness: Int
+    let steps: [Step]
+
+    func colors(_ step: Step) -> [(UInt8, UInt8, UInt8)] {
+      var grid = [(UInt8, UInt8, UInt8)](repeating: (0, 0, 0), count: canvas.width * canvas.height)
+      for rect in step.paint where rect.count == 7 {
+        let c = (UInt8(clamping: rect[4]), UInt8(clamping: rect[5]), UInt8(clamping: rect[6]))
+        for y in max(0, rect[1])..<min(canvas.height, rect[1] + rect[3]) {
+          for x in max(0, rect[0])..<min(canvas.width, rect[0] + rect[2]) {
+            grid[y * canvas.width + x] = c
+          }
+        }
+      }
+      return grid
+    }
+  }
+
+  /// Plays a show file step by step: upload, show, hold (with a keepalive every second, as smokkelaar
+  /// does), next. Each step logs SHOW STEP with the time it went up, for matching against a video.
+  private func playShow(named name: String, _ p: CBPeripheral, char: CBCharacteristic, key: Data) async {
+    let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent(name)
+    let show: Show
+    do {
+      show = try JSONDecoder().decode(Show.self, from: Data(contentsOf: url))
+    } catch {
+      return log("SHOW can't read \(url.lastPathComponent): \(error)")
+    }
+    let brightness = UInt8(max(1, min(100, show.brightness)))
+    log("SHOW \(name): \(show.steps.count) steps, \(show.canvas.width)x\(show.canvas.height), brightness \(brightness)")
+    state = "playing show"
+    let started = Date()
+    for step in show.steps {
+      inbox.removeAll()
+      let sent = Date()
+      guard await upload(
+        show.colors(step), width: show.canvas.width, height: show.canvas.height, brightness: brightness,
+        label: "step \(step.step)", p, char: char, key: key, quiet: true)
+      else {
+        return log("SHOW STOPPED at step \(step.step): the curtain didn't answer")
+      }
+      let took = Int(Date().timeIntervalSince(sent) * 1000)
+      log(String(format: "SHOW STEP %02d up at +%.1fs (upload %dms): %@", step.step, Date().timeIntervalSince(started), took, step.label))
+      state = "step \(step.step) of \(show.steps.count - 1)"
+      let holdEnd = Date().addingTimeInterval(Double(step.holdMs) / 1000)
+      while true {
+        let left = holdEnd.timeIntervalSinceNow
+        if left <= 0 { break }
+        try? await Task.sleep(for: .seconds(min(1, left)))
+        if holdEnd.timeIntervalSinceNow > 0.2 {
+          write(Govee.keepalive, key: key, to: p, char: char, quiet: true)
+        }
+      }
+      guard p.state == .connected else { return log("SHOW STOPPED after step \(step.step): disconnected") }
+    }
+    log(String(format: "SHOW DONE: %d steps in %.1fs", show.steps.count, Date().timeIntervalSince(started)))
+  }
+
+  private func write(_ plain: Data, key: Data, to p: CBPeripheral, char: CBCharacteristic, quiet: Bool = false) {
+    if !quiet { log("  → \(plain.hex)") }
     p.writeValue(Govee.protect(plain, key: key), for: char, type: .withoutResponse)
   }
 
   /// Next notification that decrypts to `prefix`, skipping others (all are logged).
-  private func nextPlain(key: Data, prefix: [UInt8], timeout: Double = 6) async -> Data? {
+  private func nextPlain(key: Data, prefix: [UInt8], timeout: Double = 6, quiet: Bool = false) async -> Data? {
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline {
       guard let cipher = await nextNotification(until: deadline) else { break }
       let plain = Govee.unprotect(cipher, key: key)
       let ok = Govee.checksumValid(plain)
-      log("  ← \(plain.hex)\(ok ? "" : "  (checksum BAD; raw \(cipher.hex))")")
+      if !quiet || !ok { log("  ← \(plain.hex)\(ok ? "" : "  (checksum BAD; raw \(cipher.hex))")") }
       if plain.starts(with: prefix) && ok { return plain }
     }
     log("  (timeout waiting for \(Data(prefix).hex))")
