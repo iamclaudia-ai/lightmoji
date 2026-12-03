@@ -1,9 +1,11 @@
 // Color-cycle show for the Govee curtain (lightmoji#5).
 //
 // The 4-level palette (0, 85, 170, 255 per channel) has 64 colors. The curtain's firmware scales every
-// pixel so its brightest channel is full, so only the 37 with a channel at 255 are distinct (plus off).
-// This show puts those 37 on the curtain a few at a time, look-alikes side by side, so a video from the
-// street answers "do these differ?" for each group.
+// pixel so its brightest channel is full, which leaves 49 distinct looks plus off: the 37 with a
+// channel at 255 (shown as drawn), and 12 that mix 170 with 85 and no 255, which land in between
+// (170, 85, 0 shows as about 255, 128, 0). The rest repeat one of these. This show puts all 49 on the
+// curtain a few at a time, look-alikes side by side, so a video from the street answers "do these
+// differ?" for each group.
 //
 //   bun tools/color-cycle/make.ts [previewDir]
 //
@@ -42,10 +44,24 @@ const rgbOf = (code: string): RGB => {
   return [r, g, b];
 };
 
-// The 37 candidates: every 3-digit level code with at least one channel at level 3.
-const CANDIDATES = LEVELS.flatMap((_, r) =>
+const CODES = LEVELS.flatMap((_, r) =>
   LEVELS.flatMap((_, g) => LEVELS.map((_, b) => `${r}${g}${b}`)),
-).filter((code) => code.includes("3"));
+);
+// 37 with a channel at level 3: the curtain shows them as drawn.
+const FULL = CODES.filter((code) => code.includes("3"));
+// 12 whose top channel is 170 mixed with 85: scaled to full, they land between the full ones.
+// They're sent as drawn (170, 85, 0), so the video also shows what the scaling does to them.
+const IN_BETWEEN = CODES.filter(
+  (code) => !code.includes("3") && code.includes("2") && code.includes("1"),
+);
+const CANDIDATES = [...FULL, ...IN_BETWEEN];
+
+/** What the curtain should show: scaled so the brightest channel is 255. */
+const scaledOf = (code: string): RGB => {
+  const rgb = rgbOf(code);
+  const top = Math.max(...rgb);
+  return rgb.map((v) => Math.round((v * 255) / top)) as RGB;
+};
 
 // Look-alike groups, in show order. Each step shows one group; every candidate is in at least one.
 const FAMILIES: { name: string; colors: string[] }[] = [
@@ -77,6 +93,31 @@ const FAMILIES: { name: string; colors: string[] }[] = [
   { name: "yellow-greens", colors: ["230", "130", "330", "231", "131"] },
   { name: "pale greens", colors: ["131", "231", "132", "232", "333", "331"] },
   { name: "near-whites", colors: ["332", "323", "233", "322", "232", "223"] },
+  // Each in-between color sits between the two full ones it should fall between.
+  {
+    name: "in-between reds and oranges",
+    colors: ["310", "210", "320", "301", "201", "302"],
+  },
+  {
+    name: "in-between pale warm",
+    colors: ["311", "211", "322", "331", "221", "332"],
+  },
+  {
+    name: "in-between greens",
+    colors: ["130", "120", "230", "031", "021", "032"],
+  },
+  {
+    name: "in-between blues",
+    colors: ["103", "102", "203", "013", "012", "023"],
+  },
+  {
+    name: "in-between pale greens and blues",
+    colors: ["131", "121", "232", "113", "112", "223"],
+  },
+  {
+    name: "in-between pale pinks and cyans",
+    colors: ["313", "212", "323", "133", "122", "233"],
+  },
 ];
 
 // Layout (x is the column from the left, y the row from the top, as on the curtain):
@@ -222,8 +263,10 @@ function check(steps: Step[]) {
     steps.flatMap((s) => s.blocks?.map((b) => b.color) ?? []),
   );
   const missing = CANDIDATES.filter((c) => !shown.has(c));
-  if (CANDIDATES.length !== 37) {
-    throw new Error(`expected 37 candidates, got ${CANDIDATES.length}`);
+  if (FULL.length !== 37 || IN_BETWEEN.length !== 12) {
+    throw new Error(
+      `expected 37 + 12 candidates, got ${FULL.length} + ${IN_BETWEEN.length}`,
+    );
   }
   if (missing.length) throw new Error(`never shown: ${missing.join(", ")}`);
   const stray = [...shown].filter((c) => !CANDIDATES.includes(c));
@@ -298,7 +341,12 @@ const layout = {
   palette: {
     levels: LEVELS,
     code: "three digits r g b, each an index into levels: 312 = [255, 85, 170]",
-    candidates: CANDIDATES.map((code) => ({ code, rgb: rgbOf(code) })),
+    candidates: CANDIDATES.map((code) => ({
+      code,
+      kind: FULL.includes(code) ? "full" : "in-between",
+      rgb: rgbOf(code),
+      scaled: scaledOf(code),
+    })),
   },
   reference: REFERENCE,
   digits: {
