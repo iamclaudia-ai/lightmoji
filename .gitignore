@@ -38,4 +38,5 @@ tmp/
 data/
 *.db
 *.db-shm
-*.db-wal__pycache__/
+*.db-wal
+__pycache__/
