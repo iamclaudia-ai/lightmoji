@@ -1,6 +1,5 @@
 # A tiny drawing kit for 60x26 curtain pieces: shapes are sets of (x, y) cells, a Canvas holds
 # legend characters (see piece.json), and `save` writes the 26x60 text drawing render.ts reads.
-import math
 import random
 
 W, H = 60, 26

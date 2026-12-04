@@ -5,7 +5,7 @@ import random
 import sys
 
 from kit import (
-    DEAD, H, W, Canvas, edge, ellipse, lit, line, poly, rect, shadow, snowfall, sprite,
+    H, W, Canvas, edge, ellipse, lit, line, poly, rect, snowfall, sprite,
 )
 
 out = sys.argv[1] if len(sys.argv) > 1 else "."
