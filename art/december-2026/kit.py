@@ -85,6 +85,7 @@ class Canvas:
     def save(self, path):
         x, y = DEAD
         if self.g[y][x] not in NO_BLUE:
+            print(f"{path}: '{self.g[y][x]}' at the dead-blue LED ({x},{y}) turned off")
             self.g[y][x] = "."
         with open(path, "w") as f:
             f.write("\n".join("".join(r) for r in self.g) + "\n")

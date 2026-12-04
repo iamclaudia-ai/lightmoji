@@ -15,10 +15,11 @@ lightmoji#5) while animation waits (#9, #12). lightmoji#19.
 
 ## What the curtain taught us
 
-- **Pastels read almost white.** Any color with a channel at 85 or 170 (periwinkle, peach, frost,
-  light sky) is pale on the house, since the curtain scales each pixel to full and encodes it as
-  sRGB. Deep color comes only from the pure primaries and secondaries plus azure, indigo, hot pink,
-  orange and spring green. So the cottage's snow is a white crest over azure, not periwinkle.
+- **Pastels read almost white.** Any color with all three channels on (periwinkle, peach, frost,
+  light sky, salmon, lavender) is pale on the house, since the curtain scales each pixel to full and
+  encodes it as sRGB. Deep color comes from colors with one channel off: the primaries and
+  secondaries, and mixes like orange, gold, azure, sky blue, indigo, hot pink and spring green. So
+  the cottage's snow is a white crest over azure, not periwinkle.
 - **Orange reads gold.** There's no auburn, copper or skin tone in the palette, so `e-hello`
   alternates them in a checker: red/orange for the hair, peach/salmon for the skin. The LEDs' glow
   blends the checker on the house (see the curtain preview); the flat preview looks grainy.
