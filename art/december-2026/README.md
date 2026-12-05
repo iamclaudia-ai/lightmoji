@@ -17,7 +17,7 @@ lightmoji#5) while animation waits (#9, #12). lightmoji#19.
 
 - **Pastels read almost white.** Any color with all three channels on (periwinkle, peach, frost,
   light sky, salmon, lavender) is pale on the house, since the curtain scales each pixel to full and
-  encodes it as sRGB. Deep color comes from colors with one channel off: the primaries and
+  encodes it as sRGB. Deep color comes from colors with at least one channel off: the primaries and
   secondaries, and mixes like orange, gold, azure, sky blue, indigo, hot pink and spring green. So
   the cottage's snow is a white crest over azure, not periwinkle.
 - **Orange reads gold.** There's no auburn, copper or skin tone in the palette, so `e-hello`
@@ -27,9 +27,21 @@ lightmoji#5) while animation waits (#9, #12). lightmoji#19.
   the face, and the boats in `d-impression` are cut out of a lit field of water.
 - **Shading is a hue shift.** No color is darker than another, so shadows move hue (the tree's
   under-tier shade is spring green, as the heart's was indigo) or go dark (the eave line, the wing).
-- **Layout:** the windows (about cols 11–46, rows 2–19) take big shapes; small detail sits on the
-  wall where it can (the presents, the rowboat, "HI"). The dead-blue LED at col 17, row 17 is only
-  ever off or a color without blue (`kit.py` enforces it).
+- **Layout: three windows, and detail belongs on the wall.** Measured from the photo below, the
+  windows are about cols 11–20, 23–31 and 34–43, rows 3–19, with narrow wall strips between them
+  (cols 21–22, 32–33). Their blinds glow behind the LEDs: big flat shapes read fine across them (the
+  heart, the sweater), but a face, eyes or a hand wash out. Put small detail on the wall (cols 0–10,
+  44–59, rows 20–25). The dead-blue LED at col 17, row 17 is only ever off or a color without blue
+  (`kit.py` enforces it, and says so when it does).
+
+## On the house
+
+`e-hello` went up on Dec 4, 2026 (lightmoji#19). "HI", the hearts and the snow are crisp on the
+wall; the face washes out in the middle window and the waving hand in the right one, while the hair
+outline and the sweater still read. Michael: "I love the hair, your smile, the Hi, the hearts, the
+wave."
+
+![e-hello on the house](e-hello-on-house.jpg)
 
 ## Files
 
