@@ -1,3 +1,9 @@
 [serve.static]
 plugins = ["bun-plugin-tailwind"]
 env = "BUN_PUBLIC_*"
+
+[install]
+# Release-age window: only install versions published at least 3 days ago
+# (supply-chain cooling-off). Exempt a security fix by exact version in
+# minimumReleaseAgeExcludes, with its GHSA and publish date.
+minimumReleaseAge = 259200
