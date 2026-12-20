@@ -24,7 +24,7 @@
   "dependencies": {
     "bun-plugin-tailwind": "^0.1.2",
     "gifenc": "^1.0.3",
-    "hono": "^4.13.27",
+    "hono": "^5.0.3",
     "pino": "^10.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
