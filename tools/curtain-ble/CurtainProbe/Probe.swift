@@ -38,6 +38,10 @@ final class Probe: NSObject, ObservableObject {
     var pattern = "orientation"
     /// A show file (tools/color-cycle/layout.json) in the app's Documents: play every step in order.
     var show: String?
+    /// A 60×26 GIF in the app's Documents: upload it once and leave it looping on the curtain.
+    var gif: String?
+    /// One command (a show or a GIF): start as soon as the curtain is heard, and quit when done.
+    var oneShot: Bool { show != nil || gif != nil }
 
     static func fromLaunchArguments() -> Options {
       let d = UserDefaults.standard
@@ -49,6 +53,7 @@ final class Probe: NSObject, ObservableObject {
       o.sendFrame = d.bool(forKey: "sendFrame")
       if let p = d.string(forKey: "pattern") { o.pattern = p }
       o.show = d.string(forKey: "show")
+      o.gif = d.string(forKey: "gif")
       if d.object(forKey: "frameWidth") != nil { o.frameWidth = d.integer(forKey: "frameWidth") }
       if d.object(forKey: "frameHeight") != nil { o.frameHeight = d.integer(forKey: "frameHeight") }
       if d.object(forKey: "brightness") != nil {
@@ -82,7 +87,7 @@ final class Probe: NSObject, ObservableObject {
 
   func run() async {
     log(
-      "options: target=\(options.target) scan=\(options.scanSeconds)s connect=\(options.connect) handshake=\(options.handshake) sendFrame=\(options.sendFrame) show=\(options.show ?? "-") frame=\(options.frameWidth)x\(options.frameHeight) brightness=\(options.brightness)"
+      "options: target=\(options.target) scan=\(options.scanSeconds)s connect=\(options.connect) handshake=\(options.handshake) sendFrame=\(options.sendFrame) show=\(options.show ?? "-") gif=\(options.gif ?? "-") frame=\(options.frameWidth)x\(options.frameHeight) brightness=\(options.brightness)"
     )
     state = "waiting for Bluetooth"
     await withCheckedContinuation { c in
@@ -98,9 +103,9 @@ final class Probe: NSObject, ObservableObject {
     for p in connected { log("already connected to this phone: \(p.name ?? "?") \(p.identifier)") }
     central.scanForPeripherals(
       withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
-    // A show stops scanning as soon as the curtain is heard, so it starts without waiting.
+    // A show or a GIF stops scanning as soon as the curtain is heard, so it starts without waiting.
     let scanEnd = Date().addingTimeInterval(options.scanSeconds)
-    while Date() < scanEnd && !(options.show != nil && target != nil) {
+    while Date() < scanEnd && !(options.oneShot && target != nil) {
       try? await Task.sleep(for: .milliseconds(250))
     }
     central.stopScan()
@@ -134,13 +139,13 @@ final class Probe: NSObject, ObservableObject {
     )
     log("GATT DUMP DONE")
 
-    if options.handshake || options.sendFrame || options.show != nil {
+    if options.handshake || options.sendFrame || options.oneShot {
       await session(target)
     }
     central.cancelPeripheralConnection(target)
     finish("done")
-    if options.show != nil {
-      // A show is one command: quit, so `devicectl … --console` returns when the show ends.
+    if options.oneShot {
+      // Quit, so `devicectl … --console` returns when the show or the upload ends.
       try? await Task.sleep(for: .milliseconds(500))
       exit(0)
     }
@@ -201,6 +206,8 @@ final class Probe: NSObject, ObservableObject {
 
     if let show = options.show {
       await playShow(named: show, p, char: writeChar, key: sessionKey)
+    } else if let gif = options.gif {
+      await sendGIF(named: gif, p, char: writeChar, key: sessionKey)
     } else if options.sendFrame {
       await sendFrame(p, char: writeChar, key: sessionKey)
     }
@@ -226,9 +233,33 @@ final class Probe: NSObject, ObservableObject {
   ) async -> Bool {
     let png = Govee.png(width: w, height: h, colors: colors)
     let effect = Govee.effectBytes(png: png, brightness: brightness)
+    return await upload(
+      effect: effect, label: "\(w)x\(h) \(label): png=\(png.count)B", p, char: char, key: key, quiet: quiet)
+  }
+
+  /// Uploads a GIF from Documents, shows it, and checks that the curtain still answers.
+  private func sendGIF(named name: String, _ p: CBPeripheral, char: CBCharacteristic, key: Data) async {
+    let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent(name)
+    guard let data = try? Data(contentsOf: url), let effect = Govee.gifEffect(data) else {
+      return log("GIF skipped: \(name) isn't a 60x26 GIF89a under 15 KB in Documents")
+    }
+    state = "sending GIF"
+    guard await upload(effect: effect, label: "GIF \(name): \(data.count)B", p, char: char, key: key) else { return }
+    log("GIF ACTIVATED: look at the curtain")
+    try? await Task.sleep(for: .seconds(3))
+    write(Govee.keepalive, key: key, to: p, char: char)
+    let alive = await nextPlain(key: key, prefix: [0xAA, 0x00]) != nil
+    log(alive ? "GIF DONE: the curtain still answers" : "GIF WARNING: no keepalive answer after the upload")
+  }
+
+  /// Uploads an effect in A4 packets and activates it. True once the curtain has answered both.
+  private func upload(
+    effect: Data, label: String, _ p: CBPeripheral, char: CBCharacteristic, key: Data, quiet: Bool = false
+  ) async -> Bool {
     let size = min(137, p.maximumWriteValueLength(for: .withoutResponse))
     let packets = Govee.uploadPackets(effect: effect, packetSize: size)
-    log("FRAME \(w)x\(h) \(label): png=\(png.count)B effect=\(effect.count)B \(packets.count) packets of ≤\(size)B")
+    log("FRAME \(label) effect=\(effect.count)B \(packets.count) packets of ≤\(size)B")
     for packet in packets {
       while !p.canSendWriteWithoutResponse { try? await Task.sleep(for: .milliseconds(5)) }
       p.writeValue(Govee.protect(packet, key: key), for: char, type: .withoutResponse)

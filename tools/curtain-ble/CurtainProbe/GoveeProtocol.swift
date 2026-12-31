@@ -190,6 +190,16 @@ enum Govee {
     return effect
   }
 
+  /// An animation: 0x5D and then the whole GIF file, which the curtain is said to loop by itself
+  /// (reported for the H70B6 on lightmoji#12). Nil unless it's a 60×26 GIF89a under 15 KB.
+  static func gifEffect(_ gif: Data) -> Data? {
+    let b = [UInt8](gif)
+    guard b.count > 13, b.count < 15_000, b.starts(with: Array("GIF89a".utf8)), b.last == 0x3B,
+      b[6] == 60, b[7] == 0, b[8] == 26, b[9] == 0
+    else { return nil }
+    return Data([0x5D]) + gif
+  }
+
   /// Splits the effect into A4/58 packets like Govee's makeSendBytesMtu, each with an XOR checksum.
   static func uploadPackets(effect: Data, packetSize: Int) -> [Data] {
     precondition(packetSize >= 20)
