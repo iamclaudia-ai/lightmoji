@@ -19,9 +19,9 @@ import { basename, join, resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 import { GIFEncoder } from "gifenc";
 
-const WIDTH = 60;
-const HEIGHT = 26;
-type RGB = [number, number, number];
+export const WIDTH = 60;
+export const HEIGHT = 26;
+export type RGB = [number, number, number];
 
 const here = import.meta.dir;
 const paletteFile = join(here, "../color-cycle/results/palette.json");
@@ -29,9 +29,9 @@ const palette = JSON.parse(readFileSync(paletteFile, "utf8")).palette as {
   name: string;
   send: RGB;
 }[];
-const byName = new Map(palette.map((p) => [p.name, p.send]));
+export const byName = new Map(palette.map((p) => [p.name, p.send]));
 
-type Piece = {
+export type Piece = {
   title: string;
   brightness: number;
   legend: Record<string, string>;
@@ -61,7 +61,7 @@ function readDrawing(file: string, piece: Piece): RGB[][] {
 }
 
 // The curtain scales each pixel so its brightest channel is full, and its LEDs are linear light.
-function onHouse([r, g, b]: RGB): RGB {
+export function onHouse([r, g, b]: RGB): RGB {
   const max = Math.max(r, g, b);
   if (max === 0) return [0, 0, 0];
   const enc = (c: number) => {
@@ -143,7 +143,7 @@ function png(w: number, h: number, rgb: Uint8Array): Uint8Array {
   return out;
 }
 
-function crisp(grid: RGB[][], scale: number): Uint8Array {
+export function crisp(grid: RGB[][], scale: number): Uint8Array {
   const w = WIDTH * scale;
   const h = HEIGHT * scale;
   const px = new Uint8Array(w * h * 3);
@@ -158,7 +158,7 @@ function crisp(grid: RGB[][], scale: number): Uint8Array {
 }
 
 // LED dots on a dark wall: a bright core, the color around it, and a soft glow that adds up.
-function curtain(grid: RGB[][], cell: number): Uint8Array {
+export function curtain(grid: RGB[][], cell: number): Uint8Array {
   const w = WIDTH * cell;
   const h = HEIGHT * cell;
   const acc = new Float32Array(w * h * 3).fill(0);
@@ -231,23 +231,25 @@ function show(grid: RGB[][], piece: Piece, name: string) {
   };
 }
 
-const dir = resolve(process.argv[2] ?? ".");
-const out = resolve(process.argv[3] ?? dir);
-mkdirSync(out, { recursive: true });
-const piece = JSON.parse(
-  readFileSync(join(dir, "piece.json"), "utf8"),
-) as Piece;
-for (const file of readdirSync(dir).filter((f) => f.endsWith(".txt"))) {
-  const name = basename(file, ".txt");
-  const grid = readDrawing(join(dir, file), piece);
-  writeFileSync(join(out, `${name}.gif`), gif(grid, 1));
-  writeFileSync(join(out, `${name}-2frame.gif`), gif(grid, 2));
-  writeFileSync(join(out, `${name}.png`), crisp(grid, 20));
-  writeFileSync(join(out, `${name}-curtain.png`), curtain(grid, 24));
-  writeFileSync(
-    join(out, `${name}.show.json`),
-    `${JSON.stringify(show(grid, piece, name))}\n`,
-  );
-  const lit = grid.flat().filter((c) => c.some((v) => v > 0)).length;
-  console.log(`${name}: ${lit} lit pixels → ${out}`);
+if (import.meta.main) {
+  const dir = resolve(process.argv[2] ?? ".");
+  const out = resolve(process.argv[3] ?? dir);
+  mkdirSync(out, { recursive: true });
+  const piece = JSON.parse(
+    readFileSync(join(dir, "piece.json"), "utf8"),
+  ) as Piece;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".txt"))) {
+    const name = basename(file, ".txt");
+    const grid = readDrawing(join(dir, file), piece);
+    writeFileSync(join(out, `${name}.gif`), gif(grid, 1));
+    writeFileSync(join(out, `${name}-2frame.gif`), gif(grid, 2));
+    writeFileSync(join(out, `${name}.png`), crisp(grid, 20));
+    writeFileSync(join(out, `${name}-curtain.png`), curtain(grid, 24));
+    writeFileSync(
+      join(out, `${name}.show.json`),
+      `${JSON.stringify(show(grid, piece, name))}\n`,
+    );
+    const lit = grid.flat().filter((c) => c.some((v) => v > 0)).length;
+    console.log(`${name}: ${lit} lit pixels → ${out}`);
+  }
 }
