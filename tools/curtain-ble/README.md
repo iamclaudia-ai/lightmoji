@@ -49,17 +49,17 @@ Put them after `--`; they land in `UserDefaults`.
 | `-frameWidth` / `-frameHeight` | `60` / `26` | picture size (the H70B3 is 20×26) |
 | `-brightness <1-100>` | `50` | whole-picture brightness byte in the upload |
 | `-show <file>` | | handshake, then play a show file from the app's `Documents` (`tools/color-cycle/layout.json`, copied by `tools/color-cycle/play.sh`): each step uploaded, then held with a keepalive every second; quits when done |
-| `-gif <file>` | | handshake, then upload a 60×26 GIF (under 15 KB) from the app's `Documents` once and show it; checks the curtain still answers, then quits. `gif.sh <name>.gif` copies the file and runs it. **Never tried on our curtain yet**, see Safety |
+| `-gif <file>` | | handshake, then upload a 60×26 GIF (under 15 KB) from the app's `Documents` once and show it; checks the curtain still answers, then quits. `gif.sh <name>.gif` copies the file and runs it. The curtain then loops it by itself |
 
 ## Safety
 
 - It writes nothing unless `-handshake` or `-sendFrame` is given. Without them it only scans, reads
   readable characteristics and disconnects.
-- **`-gif` is unproven on the H70B5.** Its payload (`5D` and then the whole GIF) is a report from
-  another curtain, an H70B6 (lightmoji#12), sent here in the same `A4` packets as a picture. The same
-  report froze that curtain once with a wrongly packed PNG. So the first try is for a day when a
-  frozen curtain costs nothing: a known still first (`tools/art/show.sh`), then the GIF, then check
-  that a normal scene still plays.
+- **`-gif` works on the H70B5** (Dec 31, 2026, lightmoji#12): `5D` and then the whole GIF, in the same
+  `A4` packets as a picture. The payload came from a report about another curtain, an H70B6. Proven
+  with two GIFs of full, opaque frames and one global palette, up to 54 frames and 13.8 KB. The same
+  report froze that curtain once with a wrongly packed PNG, so a GIF of another kind (partial frames,
+  over 15 KB) gets its first try on a day when a frozen curtain costs nothing.
 - Every other command it writes comes from smokkelaar's proven H70B3 code. The one difference is the
   picture's compression: Apple's deflate packs the PNG a few bytes differently from Python's zlib
   (97 vs 94 bytes for their 20×26 demo), so the pixels match but the PNG bytes don't. The curtain

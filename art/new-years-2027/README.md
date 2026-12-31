@@ -25,8 +25,12 @@ The sparks fall as hearts, and they leave 2027 behind them.
 - **Under 15 KB**, so the same file could go over Bluetooth one day (lightmoji#12).
 - The dead-blue LED (col 17, row 17) never gets a color with blue in it, in any frame.
 
-How it looks on the house isn't known yet, including whether the curtain keeps these frame delays
-(100 to 200 ms, lightmoji#9).
+## On the house
+
+Both versions went up over Bluetooth on Dec 31, 2026 (`tools/curtain-ble/gif.sh`), the first
+animation this curtain ever got from us. Michael, about the first one: "It works!!! I love it baby. It
+looks so good." The orientation was right and it looped by itself. Whether the curtain keeps the frame
+delays exactly isn't measured (lightmoji#9).
 
 ## Files
 

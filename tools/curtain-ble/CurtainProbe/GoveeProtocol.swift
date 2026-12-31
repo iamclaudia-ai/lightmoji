@@ -190,8 +190,8 @@ enum Govee {
     return effect
   }
 
-  /// An animation: 0x5D and then the whole GIF file, which the curtain is said to loop by itself
-  /// (reported for the H70B6 on lightmoji#12). Nil unless it's a 60×26 GIF89a under 15 KB.
+  /// An animation: 0x5D and then the whole GIF file, which the curtain loops by itself (reported
+  /// for the H70B6 on lightmoji#12, proven on ours Dec 31, 2026). Nil unless it's a 60×26 GIF89a under 15 KB.
   static func gifEffect(_ gif: Data) -> Data? {
     let b = [UInt8](gif)
     guard b.count > 13, b.count < 15_000, b.starts(with: Array("GIF89a".utf8)), b.last == 0x3B,

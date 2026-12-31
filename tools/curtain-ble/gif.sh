@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Uploads an animated GIF (60x26, under 15 KB: tools/art/animate.ts) to the curtain from the test
-# iPhone, once. The curtain is meant to loop it by itself, until a scene is picked again.
+# iPhone, once. The curtain loops it by itself, until a scene is picked again.
 #
 #   tools/curtain-ble/gif.sh <name>.gif [device-udid]
 set -euo pipefail
