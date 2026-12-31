@@ -187,36 +187,43 @@ for i in range(3):  # the year drains away like champagne while the glasses come
         c.g[y] = ["."] * W
     if i == 2:
         glasses(c, 0.42, i)
-    add(c, 100, "drain")
+    add(c, 110, "drain")
 
 for i in range(6):  # they lean in
     c = Canvas()
     glasses(c, 0.5 + 0.1 * i, 3 + i)
-    add(c, 100, "lean in")
+    add(c, 110, "lean in")
 
+# From here it's slow motion (Michael, after seeing the first version on the house: "When it's big it
+# needs more time"): more steps in between, held longer.
 CX, CY = 30, 6
-for i, r in enumerate((2, 4)):  # clink!
+for i, r in enumerate((1.6, 2.8, 4)):  # clink!
     c = Canvas()
-    glasses(c, 1 - 0.04 * i, 9 + i, spill=-0.6 * i)
+    glasses(c, 1 - 0.02 * i, 9 + i, spill=-0.3 * i)
     burst(c, CX, CY, r, 3, "WY", rays=8, stretch=1.2)
     c.paint({(CX, CY), (CX - 1, CY), (CX, CY - 1), (CX - 1, CY - 1)}, "W")
-    add(c, 200 - 100 * i, "clink")
+    add(c, (260, 160, 160)[i], "clink")
 
-for i, r in enumerate((6, 9, 11.5, 13.5, 15, 16, 16.6)):  # the clink is the firework
+REACH = (6, 9, 11.5, 13.5, 15, 16, 16.6)
+STEPS = 13
+for i in range(STEPS):  # the clink is the firework
+    t = i * (len(REACH) - 1) / (STEPS - 1)
+    k = min(int(t), len(REACH) - 2)
+    r = REACH[k] + (REACH[k + 1] - REACH[k]) * (t - k)
     c = Canvas()
-    if i < 4:
-        glasses(c, 0.8 - 0.24 * i, 11 + i)
-    y = CY + 0.55 * i
-    burst(c, CX, y, r, 5 if i < 4 else 8 - i, "PBPB", rays=20, head="W" if i < 5 else "Y")
-    burst(c, CX, y, r * 0.5, 3 if i < 5 else 1, "GY", rays=10, turn=0.5, head="Y")
-    if i >= 3:
-        burst(c, 8, 8, (i - 2) * 2.1, 3, "MM", rays=10, stretch=1.2)
-    if i >= 4:
-        burst(c, 51, 7, (i - 3) * 2.2, 3, "GG", rays=10, stretch=1.2)
-    add(c, 100, "firework")
+    if t < 4:
+        glasses(c, 0.8 - 0.24 * t, 12 + i)
+    y = CY + 0.55 * t
+    burst(c, CX, y, r, 5 if t < 4 else round(8 - t), "PBPB", rays=20, head="W" if t < 5 else "Y")
+    burst(c, CX, y, r * 0.5, 3 if t < 5 else 1, "GY", rays=10, turn=0.5, head="Y")
+    if t >= 2.5:
+        burst(c, 8, 8, (t - 2) * 2.1, 3, "MM", rays=10, stretch=1.2)
+    if t >= 3.5:
+        burst(c, 51, 7, (t - 3) * 2.2, 3, "GG", rays=10, stretch=1.2)
+    add(c, 130, "firework")
 
 # Where a spark turns into a heart (its middle column, its top row), its color, its full size, and
-# how many cells it falls a frame. They end up where the year isn't lit yet.
+# how many cells it falls a step. They end up where the year isn't lit yet.
 RAIN = [
     (4, 2, "P", HEART7, 2.9),
     (13, 0, "B", HEART, 3.2),
@@ -230,18 +237,20 @@ RAIN = [
     (53, 11, "P", HEART, 2.6),
     (30, 12, "M", HEART, 2.6),
 ]
-for i in range(9):  # the sparks become hearts, fall, and leave 2027 behind them
+FALL = 11
+for i in range(FALL):  # the sparks become hearts, fall, and leave 2027 behind them
+    t = i * 8 / (FALL - 1)
     c = Canvas()
     if i < 2:
-        burst(c, CX, 10 + i, 17 + i * 0.6, 0, "Y", rays=20, head="Y")
-        burst(c, 8, 9 + i, 9 + i, 0, "M", rays=10, stretch=1.2, head="M")
-        burst(c, 51, 8 + i, 8 + i, 0, "G", rays=10, stretch=1.2, head="G")
-    digits(c, upto=round(-6 + 3.4 * i))
-    if i >= 6:
-        big_heart(c, (9, 13, 17)[i - 6])
+        burst(c, CX, 10 + t, 17 + t * 0.6, 0, "Y", rays=20, head="Y")
+        burst(c, 8, 9 + t, 9 + t, 0, "M", rays=10, stretch=1.2, head="M")
+        burst(c, 51, 8 + t, 8 + t, 0, "G", rays=10, stretch=1.2, head="G")
+    digits(c, upto=round(-6 + 3.4 * t))
+    if i >= FALL - 3:
+        big_heart(c, (9, 13, 17)[i - FALL + 3])
     for x, y, ch, full, v in RAIN:
-        small_heart(c, x, y + v * i, ch, SEED if i == 0 else HEART if i == 1 else full)
-    add(c, 100, "hearts")
+        small_heart(c, x, y + v * t, ch, SEED if i == 0 else HEART if i == 1 else full)
+    add(c, 120, "hearts")
 
 with open(here / "clink.frames.txt", "w") as f:
     for n, (ms, label, rows) in enumerate(frames):

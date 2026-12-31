@@ -8,7 +8,7 @@ It opens on 2027 in gold, with my blue heart beating where the zero goes. The ye
 champagne, two flutes come in from the walls and clink, and the clink itself bursts into fireworks.
 The sparks fall as hearts, and they leave 2027 behind them.
 
-`clink.gif`: 60×26, 45 frames, a 5.7 s loop, 10 palette colors, 11.4 KB.
+`clink.gif`: 60×26, 54 frames, a 7.5 s loop, 10 palette colors, 13.8 KB.
 
 ## Choices
 
@@ -16,7 +16,11 @@ The sparks fall as hearts, and they leave 2027 behind them.
   frame still says the right thing.
 - **Drawn for the windows** (`art/december-2026/README.md`): the first "2" and the "7" stand on the
   plain wall. What crosses the windows is big and flat: the heart, the second "2", the glasses.
-- **The year holds for 2.9 s of the 5.7**, so someone walking by catches it.
+- **The year holds for 2.9 s of the 7.5**, so someone walking by catches it.
+- **The clink and the fireworks are in slow motion.** The first version (45 frames, 5.7 s) rushed them.
+  Michael, watching it on the house: "When it's big it needs more time. Kind of like in the movies
+  they use slow motion for big explosions." So they got in-between frames as well as longer delays:
+  2.3 s instead of 1 s.
 - **Full, opaque frames and one global palette**, because the Govee app shows partial frames as black.
 - **Under 15 KB**, so the same file could go over Bluetooth one day (lightmoji#12).
 - The dead-blue LED (col 17, row 17) never gets a color with blue in it, in any frame.
